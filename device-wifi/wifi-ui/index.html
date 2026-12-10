@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111522">
+  <link rel="icon" href="data:,">
+  <title>Настройки Чубу</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111522;
+      --card: #1b2233;
+      --control: #131a29;
+      --text: #f4f6fb;
+      --muted: #b7c2d7;
+      --line: #39445b;
+      --input-line: #66748f;
+      --accent: #ffce7a;
+      --accent-text: #231907;
+      --good: #a4e7ca;
+      --bad: #ffb6b1;
+      font: 100%/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      scroll-padding-bottom: 10rem;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .wrap {
+      width: min(100%, 58rem);
+      margin-inline: auto;
+      padding-left: max(1rem, env(safe-area-inset-left));
+      padding-right: max(1rem, env(safe-area-inset-right));
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      padding-top: calc(1.5rem + env(safe-area-inset-top));
+      padding-bottom: 1.25rem;
+    }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.65rem, 6vw, 2.6rem); line-height: 1.12; letter-spacing: -.035em; }
+    h2 { font-size: 1.2rem; line-height: 1.25; }
+    .subtitle { margin-top: .35rem; }
+    .subtitle, .hint { color: var(--muted); font-size: .875rem; }
+    .face {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .45rem;
+      width: 4.65rem;
+      height: 2.8rem;
+      border: 1px solid var(--input-line);
+      border-radius: .85rem;
+      background: #070a10;
+      color: var(--accent);
+    }
+    .face::before, .face::after {
+      content: "";
+      width: .56rem;
+      height: .9rem;
+      border-radius: .18rem;
+      background: currentColor;
+    }
+    main { padding-bottom: 1rem; }
+    fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+    .cards { display: grid; align-items: start; gap: .85rem; }
+    .card {
+      display: grid;
+      gap: .85rem;
+      min-width: 0;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--card);
+    }
+    .stack, .field { display: grid; gap: .35rem; min-width: 0; }
+    .stack { gap: .7rem; }
+    label, .label { font-weight: 600; }
+    input, select, button { font: inherit; color: inherit; }
+    input:not([type="checkbox"]), select, button { min-height: 2.85rem; border-radius: .55rem; }
+    input[type="text"], input[type="file"], select {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--input-line);
+      background: var(--control);
+      padding: .5rem .65rem;
+    }
+    input[type="file"] { padding: .25rem; }
+    input::file-selector-button {
+      border: 0;
+      border-radius: .35rem;
+      background: var(--line);
+      color: var(--text);
+      font: inherit;
+      padding: .4rem;
+      cursor: pointer;
+    }
+    button {
+      border: 1px solid var(--input-line);
+      background: var(--control);
+      padding: .45rem .7rem;
+      font-weight: 650;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:active:not(:disabled) { background: var(--line); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+    button.primary:active:not(:disabled) { background: #ffe2b1; }
+    button:disabled, fieldset:disabled input, fieldset:disabled select { opacity: .58; cursor: default; }
+    :is(button, input, select, summary):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    button, input, select, summary { scroll-margin-block: .75rem; }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .5rem; }
+    .switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .65rem;
+      min-height: 2.85rem;
+      cursor: pointer;
+    }
+    input[type="checkbox"][role="switch"] {
+      appearance: none;
+      position: relative;
+      width: 2.9rem;
+      height: 1.65rem;
+      flex: 0 0 auto;
+      margin: 0;
+      border: 1px solid var(--input-line);
+      border-radius: 2rem;
+      background: var(--control);
+      cursor: inherit;
+    }
+    input[type="checkbox"][role="switch"]::after {
+      content: "";
+      position: absolute;
+      top: .22rem;
+      left: .22rem;
+      width: 1.07rem;
+      height: 1.07rem;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    input[type="checkbox"][role="switch"]:checked { background: var(--accent); border-color: var(--accent); }
+    input[type="checkbox"][role="switch"]:checked::after { left: 1.5rem; background: var(--accent-text); }
+    input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+    .volume { display: flex; justify-content: space-between; gap: .5rem; }
+    output { color: var(--accent); font-variant-numeric: tabular-nums; }
+    .palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.35rem, 1fr)); gap: .5rem; }
+    .palette label { display: grid; min-width: 0; gap: .25rem; font-size: .8rem; }
+    .palette input { width: 100%; padding: .2rem; background: var(--control); border: 1px solid var(--input-line); }
+    .palette input:enabled, select:enabled { cursor: pointer; }
+    .preview-area { padding-top: .8rem; border-top: 1px solid var(--line); }
+    .bitmap {
+      width: min(100%, 12rem);
+      height: auto;
+      aspect-ratio: 2;
+      image-rendering: pixelated;
+      background: #070a10;
+      border: 1px solid var(--line);
+      border-radius: .35rem;
+    }
+    .device { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; }
+    .logo-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    details.card { display: block; }
+    summary { display: list-item; min-height: 2.85rem; cursor: pointer; padding-block: .5rem; font-weight: 700; }
+    summary h2 { display: inline; }
+    details > .stack { padding-top: .65rem; }
+    .tunes { display: grid; gap: .75rem; }
+    .error { color: var(--bad); }
+    .dock {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      padding-block: .65rem calc(.65rem + env(safe-area-inset-bottom));
+      background: var(--bg);
+      border-top: 1px solid var(--line);
+    }
+    .dock-content { display: grid; gap: .45rem; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: .5rem; }
+    .actions button { padding-inline: .35rem; }
+    .feedback { min-width: 0; }
+    #dirty { color: var(--muted); font-size: .825rem; }
+    #dirty[data-dirty="true"] { color: var(--accent); }
+    #status { font-size: .875rem; overflow-wrap: anywhere; }
+    #status[data-kind="ok"] { color: var(--good); }
+    #status[data-kind="error"] { color: var(--bad); }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    @media (min-width: 44rem) {
+      .cards, .tunes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .wide { grid-column: 1 / -1; }
+      .dock-content { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+      .actions { grid-template-columns: repeat(3, auto); }
+      .actions button { padding-inline: .8rem; }
+    }
+    @media (max-width: 23rem) {
+      .face { width: 3.65rem; height: 2.5rem; }
+      .split { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <div>
+      <h1>Настройки Чубу</h1>
+      <p class="subtitle">Подключение по Wi-Fi</p>
+    </div>
+    <div class="face" id="face" aria-hidden="true"></div>
+  </header>
+  <main class="wrap">
+    <noscript><p class="error">Для настройки Чубу включите JavaScript в браузере.</p></noscript>
+    <form id="settings" autocomplete="off">
+      <fieldset id="settings-fields" disabled>
+        <legend class="sr-only">Настройки устройства</legend>
+        <div class="cards">
+          <section class="card" aria-labelledby="screen-title">
+            <h2 id="screen-title">Экран и цвет</h2>
+            <div class="device"><span class="hint">Дисплей</span><strong id="display">—</strong></div>
+            <label class="field" for="color">
+              <span>Цвет свечения</span>
+              <select id="color"></select>
+            </label>
+            <div class="stack" id="palette-area" hidden>
+              <p class="label" id="palette-title">Своя палитра</p>
+              <div class="palette" id="palette" role="group" aria-labelledby="palette-title"></div>
+            </div>
+            <button type="button" id="preview-color" data-preview="color">Проверить цвет</button>
+          </section>
+
+          <section class="card" aria-labelledby="emotion-title">
+            <h2 id="emotion-title">Эмоции</h2>
+            <div class="stack" id="look"></div>
+            <div class="stack preview-area" id="emotion-area">
+              <div class="split">
+                <label class="field" for="emotion-preview">
+                  <span>Предпросмотр эмоции</span>
+                  <select id="emotion-preview"></select>
+                </label>
+                <button type="button" id="preview-emotion" data-preview="emotion">Показать</button>
+              </div>
+              <img class="bitmap" id="emotion-thumb" width="128" height="64" alt="" hidden>
+            </div>
+            <p class="hint" id="no-emotions" hidden>На плате нет установленных эмоций.</p>
+          </section>
+
+          <section class="card" aria-labelledby="splash-title">
+            <h2 id="splash-title">Заставка</h2>
+            <label class="switch" for="splash">Показывать при включении
+              <input type="checkbox" role="switch" id="splash">
+            </label>
+            <label class="field" id="show-field" for="show" hidden>
+              <span>Что показывать</span>
+              <select id="show"></select>
+            </label>
+            <div id="word-fields" class="stack">
+              <label class="field" for="word">
+                <span>Слово</span>
+                <input type="text" id="word" spellcheck="false" autocapitalize="off" aria-describedby="word-hint">
+              </label>
+              <p class="hint" id="word-hint">До 48 байт, например 24 русские буквы.</p>
+              <label class="field" for="font">
+                <span>Шрифт</span>
+                <select id="font" aria-describedby="font-hint"></select>
+              </label>
+              <p class="hint" id="font-hint">Кириллица отображается обычным шрифтом.</p>
+            </div>
+            <label class="field" for="bootEffect">
+              <span>Эффект появления</span>
+              <select id="bootEffect"></select>
+            </label>
+            <div id="logo-field" class="stack preview-area" hidden>
+              <label class="field" for="logo-input">
+                <span>Логотип</span>
+                <input type="file" id="logo-input" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" aria-describedby="logo-state">
+              </label>
+              <p class="hint" id="logo-state"></p>
+              <canvas class="bitmap" id="logo-bitmap" width="128" height="64" role="img" aria-label="Предпросмотр логотипа" hidden></canvas>
+              <div class="logo-actions">
+                <button type="button" id="logo-clear" hidden>Удалить логотип</button>
+                <button type="button" id="logo-reset" hidden>Отменить замену</button>
+              </div>
+            </div>
+            <button type="button" id="preview-splash" data-preview="splash">Показать заставку</button>
+          </section>
+
+          <section class="card" aria-labelledby="sound-title">
+            <h2 id="sound-title">Звук</h2>
+            <label class="switch" for="sound">Включить звук
+              <input type="checkbox" role="switch" id="sound">
+            </label>
+            <div class="field">
+              <div class="volume">
+                <label for="volume">Громкость</label>
+                <output id="volume-value" for="volume"></output>
+              </div>
+              <input type="range" id="volume" min="1" max="10" step="1">
+            </div>
+          </section>
+
+          <details class="card wide" id="tune-details">
+            <summary><h2>Мелодии событий</h2></summary>
+            <div class="stack">
+              <p class="hint" id="tune-hint">Пишите ноту, длительность и паузу в миллисекундах, например C4 120 30 E4 200 0. Пустое поле оставляет событие без своей мелодии.</p>
+              <div class="tunes" id="tunes"></div>
+            </div>
+          </details>
+        </div>
+      </fieldset>
+    </form>
+  </main>
+  <footer class="dock">
+    <div class="wrap dock-content">
+      <div class="feedback" aria-live="polite" aria-atomic="true">
+        <p id="dirty"></p>
+        <p id="status">Загружаем настройки…</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="close" disabled>Закрыть</button>
+        <button type="button" id="reload" disabled>Перечитать</button>
+        <button type="submit" class="primary" form="settings" id="save" disabled>Сохранить</button>
+      </div>
+    </div>
+  </footer>
+
+  <!--EMOTION_THUMBS-->
+  <script>
+    (() => {
+      'use strict';
+
+      // Индексы совпадают с DASAI (app/src/core/dasai.ts) и номерами в прошивке.
+      const emotions = [
+        'Злюка', 'Сердитый взгляд', 'Пчела', 'Плач', 'Слёзы ручьём', 'Презрительная усмешка',
+        'Головокружение', 'Dasai', 'Dasai 2', 'Обычные глазки', 'Светофор', 'Дальний свет',
+        'Чертёнок', 'Демон', 'Дьявольские глаза', 'Отвлёкся', 'Яйцо', 'Гнев', 'Якура',
+        'Красавчик', 'Счастье', 'Чих', 'Сильный чих', 'Хе-хе', 'Конничива', 'Так держать!',
+        'Дразнилка', 'Любовь', 'Сердечки', 'Mochi', 'MochiDoo', 'Музыка', 'Неон', 'Вспышка',
+        'Прищур', 'Взгляд вправо', 'Взгляд влево', 'Взгляд вниз', 'Полиция', 'Пинг-понг',
+        'Дождь', 'Сакура', 'Самурай', 'Испуг', 'Сонливость', 'Улыбка', 'Скорость', 'Звёзды',
+        'Водяной пистолет', 'Водяной пистолет 2', 'Суши', 'Турбо', 'Лассо', 'Уменьшение',
+        'Вверх-вниз', 'UwU', 'Колёса', 'Выхлоп', 'Огонь из выхлопа', 'Скорость 2', 'Крик',
+        'Машина', 'Токио — Осака', 'Скорость 3',
+      ];
+      // Имена и номера настроек из app/src/core/board.ts и app/src/core/setup.ts.
+      const displays = [
+        'OLED 0,96″ 128×64 (SSD1306)', 'OLED 1,3″ 128×64 (SH1106)', 'TFT 1,77″ 128×160 (ST7735)',
+        'TFT 2,0″ 240×320 (ST7789)', 'Круглый TFT 1,28″ 240×240 (GC9A01)',
+      ];
+      const colors = [
+        ['Белый', 0xFFFFFF], ['Жёлто-оранжевый', 0xFFAC00], ['Зелёный', 0x00FF40],
+        ['Голубой', 0x00E5FF], ['Красный', 0xFF3030], ['Жёлтый', 0xFFEB00],
+        ['Цветная, как в SimHub', 0xFF3C1E], ['Цветная, своя', 0xFFB000],
+        ['Чёрный (на белом фоне)', 0x000000], ['Красно-оранжевый', 0xFF5314],
+        ['Оранжевый', 0xFF8000], ['Жёлто-зелёный', 0xAAF000], ['Синий', 0x285AFF],
+        ['Сине-фиолетовый', 0x6E46FF], ['Фиолетовый', 0xAA3CFF], ['Красно-фиолетовый', 0xF028B4],
+      ];
+      const colorOrder = [0, 8, 4, 9, 10, 1, 5, 11, 2, 3, 12, 13, 14, 15, 6, 7];
+      const paletteRoles = ['Значения', 'Подписи', 'Рамки', 'Акцент', 'Шкалы'];
+      const fonts = ['Обычный', 'Спорт', 'Жирный', 'Тонкий', 'С засечками', 'Курсив',
+        'Пишущая машинка', 'Пиксельный', 'Контурный'];
+      const effects = ['Проявление', 'По буквам', 'Выезд снизу', 'Раскрытие от центра',
+        'Печатная машинка', 'Неоновая вывеска', 'Сборка из точек', 'Рост из центра',
+        'Лазерный луч', 'Падение с отскоком', 'Блик', 'Помехи (глитч)'];
+      const shows = ['Только слово', 'Только логотип', 'Слово, потом логотип', 'Логотип, потом слово'];
+      const tuneNames = ['При включении', 'Шифт-пойнт', 'Касание', 'Двойное касание', 'Удержание',
+        'Появление логотипа', 'Открытие меню', 'Сохранение настроек', 'Выход без сохранения',
+        'Листание меню', 'Игра пошла', 'Игра пропала', 'Смена страницы'];
+      const taps = [[-2, 'Случайная эмоция'], [-3, 'Следующая эмоция'], [-1, 'Ничего']];
+      const lookFields = [
+        ['idle', 'В покое', [[-2, 'Случайные эмоции'], [-1, 'Только моргание']], [-3, 'Случайные эмоции']],
+        ['intro', 'При включении', [[-1, 'Ничего — сразу глазки']]],
+        ['touch', 'Касание', taps, [-4, 'Случайная эмоция']],
+        ['doubleTouch', 'Двойное касание', [taps[1], taps[0], taps[2]], [-4, 'Случайная эмоция']],
+      ];
+      const integers = ['color', 'idle', 'intro', 'touch', 'doubleTouch', 'volume', 'font', 'bootEffect'];
+      const previews = { emotion: 'Эмоция показана.', sound: 'Мелодия отправлена на Чубу.',
+        splash: 'Заставка показана.', color: 'Цвет применён для предпросмотра.' };
+      const readyMessage = 'Предпросмотр работает на Чубу.';
+      const hexColor = value => '#' + value.toString(16).padStart(6, '0');
+      const logoPattern = /^(?:[a-f0-9]{2048})?$/i;
+      const byId = id => document.getElementById(id);
+      const form = byId('settings');
+      const fields = byId('settings-fields');
+      const logoCanvas = byId('logo-bitmap');
+      const thumbs = typeof emotionThumbs === 'undefined' ? [] : emotionThumbs;
+
+      let saved = null;
+      let savedForm = '';
+      let logoDraft = null;
+      let busy = false;
+      let closed = false;
+      let verifyingSave = false;
+
+      function element(tag, attributes = {}, text = '') {
+        const node = document.createElement(tag);
+        for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+        node.textContent = text;
+        return node;
+      }
+
+      function choose(select, choices, current, unavailable = 'Значение платы') {
+        select.replaceChildren(...choices.map(([id, name]) => element('option', { value: id }, name)));
+        if (current === undefined) return;
+        if (!choices.some(([id]) => id === current)) {
+          select.append(element('option', { value: current }, `${unavailable} (${current})`));
+        }
+        select.value = String(current);
+      }
+
+      function indexed(names) {
+        return names.map((name, id) => [id, name]);
+      }
+
+      function buildFields() {
+        for (const [id, name] of lookFields) {
+          const label = element('label', { class: 'field', for: id }, name);
+          label.append(element('select', { id }));
+          byId('look').append(label);
+        }
+        paletteRoles.forEach((name, index) => {
+          const id = 'palette' + index;
+          const label = element('label', { for: id }, name);
+          label.append(element('input', { type: 'color', id }));
+          byId('palette').append(label);
+        });
+        tuneNames.forEach((name, id) => {
+          const inputId = 'tune' + id;
+          const label = element('label', { class: 'field', for: inputId }, name);
+          label.append(element('input', { id: inputId, type: 'text', spellcheck: 'false',
+            autocapitalize: 'off', 'aria-describedby': 'tune-hint' }));
+          const button = element('button', { type: 'button', id: 'preview-tune' + id, 'data-preview': 'sound',
+            'data-id': id, 'aria-label': 'Послушать мелодию «' + name + '»' }, 'Послушать');
+          const row = element('div', { class: 'split' });
+          row.append(label, button);
+          byId('tunes').append(row);
+        });
+      }
+
+      function status(message, kind = '') {
+        const node = byId('status');
+        node.textContent = message;
+        node.dataset.kind = kind;
+      }
+
+      function params(logo = logoDraft) {
+        const body = new URLSearchParams();
+        for (const id of integers) body.set(id, byId(id).value);
+        body.set('palette', paletteRoles.map((_, i) => parseInt(byId('palette' + i).value.slice(1), 16)).join(','));
+        for (const id of ['sound', 'splash']) body.set(id, byId(id).checked ? '1' : '0');
+        body.set('word', byId('word').value);
+        tuneNames.forEach((_, i) => body.set('tune' + i, byId('tune' + i).value));
+        if (saved && saved.show !== undefined) body.set('show', byId('show').value);
+        if (logo !== null) body.set('logo', logo);
+        return body;
+      }
+
+      function isDirty() {
+        return !!saved && (params().toString() !== savedForm || verifyingSave);
+      }
+
+      function refresh() {
+        const dirty = isDirty();
+        const dirtyLabel = byId('dirty');
+        dirtyLabel.dataset.dirty = String(dirty && !closed);
+        dirtyLabel.textContent = !saved || closed ? '' : verifyingSave ? 'Запись ожидает проверки' :
+          dirty ? 'Есть несохранённые изменения' : 'Все изменения сохранены';
+        fields.disabled = !saved || busy || closed;
+        byId('close').disabled = busy || closed;
+        byId('reload').disabled = busy || closed;
+        byId('save').disabled = busy || closed || !dirty;
+        byId('volume-value').value = byId('volume').value + ' из 10';
+
+        const color = Number(byId('color').value);
+        byId('palette-area').hidden = !saved || color !== 7;
+        const face = byId('face');
+        face.style.color = color === 7 ? byId('palette3').value : hexColor(colors[color]?.[1] ?? 0xFFCE7A);
+        face.style.backgroundColor = color === 8 ? '#fff' : '';
+        const thumb = byId('emotion-thumb');
+        const src = thumbs?.[byId('emotion-preview').value];
+        thumb.hidden = typeof src !== 'string' || !src.startsWith('data:image/png;base64,');
+        if (thumb.hidden) thumb.removeAttribute('src');
+        else if (thumb.getAttribute('src') !== src) thumb.src = src;
+
+        const show = Number(byId('show').value);
+        byId('word-fields').hidden = show === 1;
+        byId('logo-field').hidden = !saved || saved.hasLogo === undefined || show === 0;
+        byId('preview-color').disabled = saved?.display === 0 || saved?.display === 1;
+      }
+
+      function reportLogo() {
+        const hex = logoDraft ?? saved.logo ?? '';
+        const hasLogo = logoDraft === null ? saved.hasLogo : !!logoDraft;
+        byId('logo-state').textContent = logoDraft === '' ? 'Логотип будет удалён при сохранении.' :
+          logoDraft !== null ? 'Изображение подготовлено в размере 128×64.' :
+          hasLogo ? 'Логотип записан на плате.' : 'Логотип ещё не загружен.';
+        byId('logo-clear').hidden = !hasLogo;
+        byId('logo-reset').hidden = logoDraft === null;
+        byId('logo-reset').textContent = logoDraft === '' ? 'Отменить удаление' : 'Отменить замену';
+        logoCanvas.hidden = !hex;
+        if (!hex) return;
+        const context = logoCanvas.getContext('2d');
+        const image = context.createImageData(128, 64);
+        for (let i = 0; i < hex.length; i += 2) {
+          const byte = parseInt(hex.slice(i, i + 2), 16);
+          for (let bit = 0; bit < 8; bit++) {
+            const pixel = (i * 4 + bit) * 4;
+            const level = byte & (0x80 >> bit) ? 255 : 8;
+            image.data.set([level, level, level, 255], pixel);
+          }
+        }
+        context.putImageData(image, 0, 0);
+      }
+
+      function apply(state) {
+        const lastPreview = byId('emotion-preview').value;
+        saved = state;
+        logoDraft = null;
+        verifyingSave = false;
+        byId('display').textContent = displays[state.display] ?? `Тип ${state.display}`;
+        choose(byId('color'), colorOrder.map(id => [id, colors[id][0]]), state.color);
+        const installed = [...new Set(state.installed)].sort((a, b) => a - b)
+          .map(id => [id, emotions[id] ?? `Эмоция ${id}`]);
+        for (const [id, , specials, legacy] of lookFields) {
+          const choices = specials.concat(installed);
+          if (state[id] === legacy?.[0]) {
+            const same = choices.findIndex(([, name]) => name === legacy[1]);
+            choices[same] = legacy;
+          }
+          const unavailableName = emotions[state[id]];
+          choose(byId(id), choices, state[id], unavailableName ? unavailableName + ' — нет на плате' : 'Значение платы');
+        }
+        choose(byId('emotion-preview'), installed,
+          installed.some(([id]) => String(id) === lastPreview) ? Number(lastPreview) : undefined);
+        byId('emotion-area').hidden = installed.length === 0;
+        byId('no-emotions').hidden = installed.length > 0;
+        choose(byId('font'), indexed(fonts), state.font);
+        choose(byId('bootEffect'), indexed(effects), state.bootEffect);
+        choose(byId('show'), indexed(shows), state.show);
+        byId('show-field').hidden = state.show === undefined;
+        for (const id of ['sound', 'splash']) byId(id).checked = state[id];
+        for (const id of ['word', 'volume']) byId(id).value = state[id];
+        state.palette.forEach((value, i) => { byId('palette' + i).value = hexColor(value); });
+        tuneNames.forEach((_, i) => { byId('tune' + i).value = state.tunes[i] ?? ''; });
+        byId('logo-input').value = '';
+        reportLogo();
+        savedForm = params().toString();
+      }
+
+      async function request(path, body) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 9000);
+        try {
+          const response = await fetch('/api/' + path, {
+            method: body === undefined ? 'GET' : 'POST',
+            body, cache: 'no-store', signal: controller.signal,
+          });
+          const raw = await response.text();
+          let data;
+          try { data = JSON.parse(raw); } catch { /* Пустой ответ допустим для POST. */ }
+          if (!response.ok || data?.error || data?.ok === false) {
+            const labels = {
+              color: 'Цвет свечения', palette: 'Своя палитра', idle: 'В покое', intro: 'При включении',
+              touch: 'Касание', doubleTouch: 'Двойное касание', sound: 'Звук', volume: 'Громкость',
+              splash: 'Заставка', word: 'Слово', font: 'Шрифт', bootEffect: 'Эффект появления',
+              show: 'Что показывать', logo: 'Логотип',
+            };
+            const reason = data?.error;
+            const label = Object.hasOwn(labels, reason) ? labels[reason] :
+              typeof reason === 'string' && /^tune(?:[0-9]|1[0-2])$/.test(reason) ? tuneNames[Number(reason.slice(4))] : '';
+            throw new Error(label ? `Плата отклонила поле «${label}».` : `Ответ платы: код ${response.status}.`);
+          }
+          return data;
+        } catch (error) {
+          if (error.name === 'AbortError') throw new Error('Плата не ответила вовремя.');
+          if (error instanceof TypeError) throw new Error('Проверьте подключение к Wi-Fi Чубу.');
+          throw error;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function readSettings() {
+        const state = await request('settings');
+        if (!state || !integers.concat('display').every(key => Number.isSafeInteger(state[key])) ||
+            state.volume < 1 || state.volume > 10 || typeof state.sound !== 'boolean' ||
+            typeof state.splash !== 'boolean' || typeof state.word !== 'string' ||
+            !Array.isArray(state.palette) || state.palette.length !== 5 ||
+            !state.palette.every(v => Number.isInteger(v) && v >= 0 && v <= 0xFFFFFF) ||
+            !Array.isArray(state.installed) || !state.installed.every(v => Number.isSafeInteger(v) && v >= 0) ||
+            !Array.isArray(state.tunes) || !state.tunes.every(v => typeof v === 'string') ||
+            (state.show !== undefined && !Number.isSafeInteger(state.show)) ||
+            (state.hasLogo !== undefined && typeof state.hasLogo !== 'boolean') ||
+            (state.logo !== undefined && (typeof state.logo !== 'string' || !logoPattern.test(state.logo)))) {
+          throw new Error('Плата вернула настройки в неожиданном формате.');
+        }
+        return state;
+      }
+
+      async function run(pending, failure, operation) {
+        if (busy || closed) return;
+        busy = true;
+        refresh();
+        status(pending);
+        try {
+          await operation();
+        } catch (error) {
+          status(failure + ' ' + error.message, 'error');
+        } finally {
+          busy = false;
+          refresh();
+        }
+      }
+
+      function validate(body, event) {
+        const word = body.get('word');
+        let invalid = null;
+        let message = '';
+        if (new TextEncoder().encode(word).length > 48 || /[^\x20-\x7e\u0400-\u045f]|;/.test(word)) {
+          invalid = byId('word');
+          message = 'Слово должно содержать до 48 байт. Допустимы кириллица, латиница, цифры и знаки клавиатуры, кроме точки с запятой.';
+        } else if (Number(body.get('show')) === 1 && (event === 'splash' || body.get('splash') === '1') &&
+                   !(logoDraft === null ? saved.hasLogo : logoDraft)) {
+          invalid = byId('logo-input');
+          message = 'Загрузите логотип или выберите другой режим заставки.';
+        }
+        for (let i = 0; !invalid && i < tuneNames.length; i++) {
+          const tokens = body.get('tune' + i).split(/[ ,\t\n\r]+/).filter(Boolean);
+          const valid = tokens.length <= 192 && tokens.length % 3 === 0 && tokens.every((token, index) => {
+            if (index % 3 === 0) return /^(?:[PR]|[A-G](?:#[0-8]|[0-8]S?))$/i.test(token);
+            return /^\d{1,5}$/.test(token) && Number(token) >= (index % 3 === 1 ? 1 : 0) && Number(token) <= 5000;
+          });
+          if (valid) continue;
+          invalid = byId('tune' + i);
+          message = `Проверьте мелодию «${tuneNames[i]}». Укажите до 64 троек, например C4 120 0.`;
+          byId('tune-details').open = true;
+        }
+        if (!invalid) return true;
+        status(message, 'error');
+        invalid.setAttribute('aria-invalid', 'true');
+        if (!invalid.closest('[hidden]')) invalid.focus();
+        return false;
+      }
+
+      function load() {
+        return run('Загружаем настройки…', 'Не удалось прочитать настройки.', async () => {
+          apply(await readSettings());
+          status(readyMessage);
+        });
+      }
+
+      function save() {
+        if (!isDirty() || busy || closed) return;
+        const body = params();
+        if (!validate(body)) return;
+        run('Сохраняем настройки…', 'Не удалось сохранить настройки.', async () => {
+          await request('save', body);
+          verifyingSave = true;
+          status('Перечитываем настройки с платы…');
+          let state;
+          try {
+            state = await readSettings();
+          } catch (error) {
+            status('Плата приняла запись. Не удалось перечитать настройки. ' + error.message, 'error');
+            return;
+          }
+          const requestedLogo = body.get('logo');
+          body.delete('logo');
+          apply(state);
+          const matches = savedForm === body.toString() &&
+            (requestedLogo === null || (state.logo ?? '').toLowerCase() === requestedLogo);
+          status(matches ? 'Настройки сохранены и проверены.' : 'Настройки сохранены. Показаны значения, которые вернула плата.', 'ok');
+        });
+      }
+
+      function preview(event, id) {
+        if (busy || closed || !saved) return;
+        const body = params();
+        if (!validate(body, event)) return;
+        body.set('event', event);
+        if (id !== undefined) body.set('id', id);
+        run('Отправляем на Чубу…', 'Не удалось запустить предпросмотр.', async () => {
+          await request('preview', body);
+          status(previews[event], 'ok');
+        });
+      }
+
+      async function packLogo(file) {
+        const url = URL.createObjectURL(file);
+        const image = new Image();
+        try {
+          image.src = url;
+          await image.decode();
+          if (image.naturalWidth * image.naturalHeight > 16000000) {
+            throw new Error('Выберите изображение размером до 16 мегапикселей.');
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = 128;
+          canvas.height = 64;
+          const context = canvas.getContext('2d', { willReadFrequently: true });
+          const scale = Math.min(128 / image.naturalWidth, 64 / image.naturalHeight);
+          const w = Math.max(1, Math.round(image.naturalWidth * scale));
+          const h = Math.max(1, Math.round(image.naturalHeight * scale));
+          const left = Math.floor((128 - w) / 2);
+          const top = Math.floor((64 - h) / 2);
+          context.drawImage(image, left, top, w, h);
+          const { data } = context.getImageData(left, top, w, h);
+          const light = i => (299 * data[i] + 587 * data[i + 1] + 114 * data[i + 2]) / 1000;
+          let transparent = 0;
+          let edgeLight = 0;
+          let edgePixels = 0;
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              const i = (y * w + x) * 4;
+              if (data[i + 3] < 128) transparent++;
+              if (x === 0 || x === w - 1 || y === 0 || y === h - 1) {
+                edgeLight += light(i);
+                edgePixels++;
+              }
+            }
+          }
+          const darkInk = edgeLight >= edgePixels * 128;
+          const useAlpha = transparent > w * h / 20;
+          const packed = new Uint8Array(1024);
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              const i = (y * w + x) * 4;
+              const on = data[i + 3] >= 128 && (useAlpha || (darkInk ? light(i) < 128 : light(i) >= 128));
+              if (!on) continue;
+              const targetX = x + left;
+              packed[(y + top) * 16 + (targetX >> 3)] |= 0x80 >> (targetX & 7);
+            }
+          }
+          if (!packed.some(byte => byte !== 0)) throw new Error('Силуэт не виден. Выберите более контрастное изображение.');
+          return Array.from(packed, byte => byte.toString(16).padStart(2, '0')).join('');
+        } catch (error) {
+          if (error.name === 'EncodingError') throw new Error('Выберите изображение в поддерживаемом формате.');
+          throw error;
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        save();
+      });
+      form.addEventListener('input', event => {
+        event.target.removeAttribute('aria-invalid');
+        refresh();
+      });
+      form.addEventListener('click', event => {
+        const button = event.target.closest('button[data-preview]');
+        if (!button) return;
+        const kind = button.dataset.preview;
+        preview(kind, kind === 'emotion' ? byId('emotion-preview').value : button.dataset.id);
+      });
+      byId('logo-input').addEventListener('change', event => {
+        const file = event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        run('Готовим логотип…', 'Не удалось подготовить логотип.', async () => {
+          logoDraft = await packLogo(file);
+          reportLogo();
+          status('Логотип готов к предпросмотру.', 'ok');
+        });
+      });
+      byId('logo-clear').addEventListener('click', () => {
+        logoDraft = saved.hasLogo ? '' : null;
+        reportLogo();
+        refresh();
+        status('');
+      });
+      byId('logo-reset').addEventListener('click', () => {
+        logoDraft = null;
+        reportLogo();
+        refresh();
+        status('');
+      });
+      byId('reload').addEventListener('click', () => {
+        if (!isDirty() || confirm('Перечитать настройки с платы? Изменения в форме будут сброшены.')) load();
+      });
+      byId('close').addEventListener('click', () => {
+        if (isDirty() && !confirm('Закрыть настройки без сохранения изменений в форме?')) return;
+        run('Закрываем сеанс…', 'Не удалось закрыть сеанс.', async () => {
+          await request('close', new URLSearchParams());
+          closed = true;
+          status('Сеанс настроек закрыт.', 'ok');
+        });
+      });
+
+      buildFields();
+      load();
+    })();
+  </script>
+</body>
+</html>
