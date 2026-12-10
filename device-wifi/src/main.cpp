@@ -336,6 +336,10 @@ static uint32_t wifiInfoUntil;
 static bool wifiBootInfo=true;
 
 static bool handleSettingsCommand(const char* line, uint32_t now) {
+  if (!strncmp(line,"#WIFIKEY;",9)) {
+    Serial.println(wifiStorePassword(line+9)?"WIFIKEY OK":"WIFIKEY ERR");
+    return true;
+  }
   if (!strcmp(line,"#WIFI!")) {
     if (startWifi()) { wifiInfoUntil=millis()+12000; Serial.printf("WIFI;%s;%s;%s\n",wifiSettingsSsid(),wifiSettingsPassword(),wifiSettingsIp()); }
     else Serial.println("WIFI ERR");

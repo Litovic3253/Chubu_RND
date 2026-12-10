@@ -27,6 +27,7 @@ const char* wifiParse(char* form, bool preview, const DeviceConfig& board, int e
 #include <Arduino.h>
 enum class WifiRequest { Page, Settings, Preview, Save, Close };
 bool wifiSettingsStart();
+bool wifiStorePassword(const char* hex);
 bool wifiSettingsActive();
 void wifiSettingsPoll();
 void wifiSettingsClose();

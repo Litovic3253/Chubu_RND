@@ -162,7 +162,7 @@ const char* wifiParse(char* form, bool preview, const DeviceConfig& board, int c
 namespace {
 constexpr size_t maxBody = 24 * 1024; // All 13 tunes and the logo, even with percent encoding.
 httpd_handle_t server;
-char apName[24], apKey[13], apIp[16];
+char apName[24], apKey[21], apIp[16];
 portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 SemaphoreHandle_t answered;
 bool accepting;
@@ -248,6 +248,23 @@ const char* wifiSettingsSsid() { return apName; }
 const char* wifiSettingsIp() { return apIp; }
 const char* wifiSettingsPassword() { return apKey; }
 
+// USB provisioning. Hex keeps protocol delimiters out of the serial line.
+bool wifiStorePassword(const char* hex) {
+  size_t n=strlen(hex);
+  if(n<16 || n>40 || n%2) return false;
+  char value[21]={};
+  for(size_t i=0;i<n;i+=2) {
+    int a=hexDigit(hex[i]), b=hexDigit(hex[i+1]);
+    if(a<0 || b<0) return false;
+    int c=a*16+b;
+    if(c<33 || c>126) return false;
+    value[i/2]=char(c);
+  }
+  Preferences storage;
+  if(!storage.begin("chubu-wifi",false)) return false;
+  return storage.putString("key",value)==n/2 && storage.getString("key")==value;
+}
+
 bool wifiSettingsStart() {
   if (server) return true;
   if (!answered) answered=xSemaphoreCreateBinary();
@@ -260,9 +277,9 @@ bool wifiSettingsStart() {
   Preferences storage;
   if (!storage.begin("chubu-wifi",false)) { radioOff(); return false; }
   String stored=storage.getString("key","");
-  if (stored.length()==sizeof apKey-1) stored.toCharArray(apKey,sizeof apKey);
+  if (stored.length()>=8 && stored.length()<sizeof apKey) stored.toCharArray(apKey,sizeof apKey);
   else {
-    uint8_t noise[sizeof apKey-1];
+    uint8_t noise[12];
     esp_fill_random(noise,sizeof noise);
     for(size_t i=0;i<sizeof noise;++i) apKey[i]=alphabet[noise[i]&31];
     apKey[sizeof noise]=0;
