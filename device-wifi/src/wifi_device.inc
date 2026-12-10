@@ -58,7 +58,9 @@ static String quoted(const char* s) {
 }
 
 int wifiDeviceRequest(WifiRequest req,char* form,String& json) {
-  if(req==WifiRequest::Page || req==WifiRequest::Close) return 200;
+  if(req==WifiRequest::Close) { wifiDeviceClosed(); return 200; }
+  if(req==WifiRequest::Page) return 200;
+  if(!wifiPreviewUntil) captureWifi();
   if(req==WifiRequest::Settings) {
     const auto& d=wifiSaved;
     char fields[320];

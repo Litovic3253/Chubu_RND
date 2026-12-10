@@ -152,6 +152,7 @@ const char* wifiParse(char* form, bool preview, const DeviceConfig& board, int c
 
 #ifdef ARDUINO
 #include <WiFi.h>
+#include <Preferences.h>
 #include <esp_http_server.h>
 #include <esp_system.h>
 #include <memory>
@@ -159,12 +160,9 @@ const char* wifiParse(char* form, bool preview, const DeviceConfig& board, int c
 #include "wifi_page.generated.h"
 
 namespace {
-constexpr uint32_t idleMs = 5 * 60 * 1000;
 constexpr size_t maxBody = 24 * 1024; // All 13 tunes and the logo, even with percent encoding.
 httpd_handle_t server;
 char apName[24], apKey[13], apIp[16];
-uint32_t lastUse;
-bool closing;
 portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 SemaphoreHandle_t answered;
 bool accepting;
@@ -251,7 +249,7 @@ const char* wifiSettingsIp() { return apIp; }
 const char* wifiSettingsPassword() { return apKey; }
 
 bool wifiSettingsStart() {
-  if (server) return !closing;
+  if (server) return true;
   if (!answered) answered=xSemaphoreCreateBinary();
   if (!answered) return false;
   WiFi.persistent(false);
@@ -259,10 +257,18 @@ bool wifiSettingsStart() {
   snprintf(apName,sizeof apName,"Chubu-%06lX",static_cast<unsigned long>((ESP.getEfuseMac()>>24)&0xffffff));
   static const char alphabet[]="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   static_assert(sizeof alphabet==33,"32 password symbols");
-  uint8_t noise[sizeof apKey-1];
-  esp_fill_random(noise,sizeof noise); // Radio is running.
-  for (size_t i=0;i<sizeof noise;++i) apKey[i]=alphabet[noise[i]&31];
-  apKey[sizeof noise]=0;
+  Preferences storage;
+  if (!storage.begin("chubu-wifi",false)) { radioOff(); return false; }
+  String stored=storage.getString("key","");
+  if (stored.length()==sizeof apKey-1) stored.toCharArray(apKey,sizeof apKey);
+  else {
+    uint8_t noise[sizeof apKey-1];
+    esp_fill_random(noise,sizeof noise);
+    for(size_t i=0;i<sizeof noise;++i) apKey[i]=alphabet[noise[i]&31];
+    apKey[sizeof noise]=0;
+    if(storage.putString("key",apKey)!=sizeof noise) { radioOff(); return false; }
+  }
+  storage.end();
   if (!WiFi.softAP(apName,apKey,1,false,2)) { radioOff(); return false; }
   WiFi.softAPIP().toString().toCharArray(apIp,sizeof apIp);
   httpd_config_t config=HTTPD_DEFAULT_CONFIG();
@@ -281,8 +287,6 @@ bool wifiSettingsStart() {
       httpd_stop(server); server=nullptr; radioOff(); return false;
     }
   }
-  closing=false;
-  lastUse=millis();
   portENTER_CRITICAL(&lock);
   accepting=true;
   portEXIT_CRITICAL(&lock);
@@ -305,15 +309,12 @@ void wifiSettingsClose() {
 
 void wifiSettingsPoll() {
   if (!server) return;
-  if (closing || millis()-lastUse >= idleMs) { wifiSettingsClose(); return; }
   portENTER_CRITICAL(&lock);
   Request* work=pending;
   pending=nullptr;
   portEXIT_CRITICAL(&lock);
   if (!work) return;
   work->status=wifiDeviceRequest(work->kind,work->body,work->json);
-  if (work->status==200) lastUse=millis();
-  closing=work->kind==WifiRequest::Close;
   xSemaphoreGive(answered);
 }
 #endif

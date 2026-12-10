@@ -332,10 +332,12 @@ static void sendScreenshot() {
 //   "#EMOMASK?", "#EMOMASK;16 hex" — какие эмоции выпадают сами (бит i — эмоция i)
 //   "#FACTORY"  — стереть все настройки и перезагрузиться
 #include "wifi_device.inc"
+static uint32_t wifiInfoUntil;
+static bool wifiBootInfo=true;
 
 static bool handleSettingsCommand(const char* line, uint32_t now) {
   if (!strcmp(line,"#WIFI!")) {
-    if (startWifi()) Serial.printf("WIFI;%s;%s;%s\n",wifiSettingsSsid(),wifiSettingsPassword(),wifiSettingsIp());
+    if (startWifi()) { wifiInfoUntil=millis()+12000; Serial.printf("WIFI;%s;%s;%s\n",wifiSettingsSsid(),wifiSettingsPassword(),wifiSettingsIp()); }
     else Serial.println("WIFI ERR");
     return true;
   }
@@ -660,6 +662,7 @@ void setup() {
   imuBegin(prefs, cfg, sound);
   displayBrightness(look.brightness);
   textLanguage(look.lang);
+  startWifi();
   uint32_t now = millis();
   face.configure(look, now);
   face.setEnabled(emotionMask);
@@ -677,7 +680,12 @@ void setup() {
 void loop() {
   uint32_t now = millis();
   readSerial(now);
+  static uint32_t retry;
+  if(!wifiSettingsActive() && now-retry>=5000) { retry=now; startWifi(); }
   wifiSettingsPoll();
+  if(wifiBootInfo && wifiSettingsActive() && !splashShowing) { wifiBootInfo=false; wifiInfoUntil=now+10000; }
+  if(wifiInfoUntil && (int32_t)(now-wifiInfoUntil)>=0) wifiInfoUntil=0;
+  if(wifiPreviewUntil) wifiInfoUntil=0;
   if(wifiPreviewUntil && (int32_t)(now-wifiPreviewUntil)>=0) wifiDeviceClosed();
   audioUpdate(now);
 
@@ -709,16 +717,13 @@ void loop() {
   if (ev == PressEvent::None && remotePress != PressEvent::None) ev = remotePress;
   remotePress = PressEvent::None;
   // Меню настроек: открыто — все касания его; удержание при закрытом меню — открыть.
-  if(wifiSettingsActive()) {
-    if(ev==PressEvent::Long) wifiSettingsClose();
-    ev=PressEvent::None;
-  }
+  if(ev!=PressEvent::None) wifiInfoUntil=0;
   if (menu.isOpen()) {
     MenuResult r = menu.press(ev, now);
     if (r == MenuResult::None) r = menu.tick(now);
     if (r == MenuResult::Wifi) {
       applyDeviceSettings(menu.saved(),false,now);
-      startWifi();
+      if(startWifi()) wifiInfoUntil=now+12000;
     } else if (r == MenuResult::Moved) {
       playTune(TUNE_MENU_STEP);
     } else if (r == MenuResult::Changed) {
@@ -771,7 +776,7 @@ void loop() {
 
   U8G2& canvas = *screen.canvas;
   canvasClear(canvas);
-  if(wifiSettingsActive() && !wifiPreviewUntil) {
+  if(wifiInfoUntil && !wifiPreviewUntil && !splashShowing && !menu.isOpen()) {
     canvasInk(INK_VALUE); canvas.setDrawColor(1); canvas.setFont(u8g2_font_6x10_tf);
     const char* lines[]={wifiSettingsSsid(),"Password",wifiSettingsPassword(),wifiSettingsIp()};
     for(int i=0;i<4;i++) canvas.drawStr((screen.geo.width-canvas.getStrWidth(lines[i]))/2,screen.geo.height/2-16+i*13,lines[i]);
