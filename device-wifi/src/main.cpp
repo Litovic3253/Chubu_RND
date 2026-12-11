@@ -333,7 +333,6 @@ static void sendScreenshot() {
 //   "#FACTORY"  — стереть все настройки и перезагрузиться
 #include "wifi_device.inc"
 static uint32_t wifiInfoUntil;
-static bool wifiBootInfo=true;
 
 static bool handleSettingsCommand(const char* line, uint32_t now) {
   if (!strncmp(line,"#WIFIKEY;",9)) {
@@ -345,6 +344,7 @@ static bool handleSettingsCommand(const char* line, uint32_t now) {
     else Serial.println("WIFI ERR");
     return true;
   }
+  if (!strcmp(line,"#AUDIO?")) { Serial.printf("AUDIO;%u\n",unsigned(audioFrequency())); return true; }
   if (!strcmp(line,"#WIFI?")) {
     Serial.printf("WIFI;%s\n",wifiSettingsActive()?"ON":"OFF");
     return true;
@@ -687,7 +687,8 @@ void loop() {
   static uint32_t retry;
   if(!wifiSettingsActive() && now-retry>=5000) { retry=now; startWifi(); }
   wifiSettingsPoll();
-  if(wifiBootInfo && wifiSettingsActive() && !splashShowing) { wifiBootInfo=false; wifiInfoUntil=now+10000; }
+  // HTTP handlers may start a frame or note using millis() after the loop timestamp.
+  now=millis();
   if(wifiInfoUntil && (int32_t)(now-wifiInfoUntil)>=0) wifiInfoUntil=0;
   if(wifiPreviewUntil) wifiInfoUntil=0;
   if(wifiPreviewUntil && (int32_t)(now-wifiPreviewUntil)>=0) wifiDeviceClosed();
@@ -715,7 +716,7 @@ void loop() {
   bool dash = view == View::DASH || (view == View::AUTO && race);
 
   int motionEmotion = imuPoll(now);
-  if (motionEmotion >= 0 && !dash && !menu.isOpen() && !splashShowing) face.play(motionEmotion, now);
+  if (!wifiPreviewUntil && motionEmotion >= 0 && !dash && !menu.isOpen() && !splashShowing) face.play(motionEmotion, now);
 
   PressEvent ev = inputPoll(now);
   if (ev == PressEvent::None && remotePress != PressEvent::None) ev = remotePress;
@@ -784,17 +785,17 @@ void loop() {
     canvasInk(INK_VALUE); canvas.setDrawColor(1); canvas.setFont(u8g2_font_6x10_tf);
     const char* lines[]={wifiSettingsSsid(),"Password",wifiSettingsPassword(),wifiSettingsIp()};
     for(int i=0;i<4;i++) canvas.drawStr((screen.geo.width-canvas.getStrWidth(lines[i]))/2,screen.geo.height/2-16+i*13,lines[i]);
-  } else if (menu.isOpen()) {
+  } else if (menu.isOpen() && !wifiPreviewUntil) {
     drawMenuFrame(canvas, screen.geo, menu, now);
   } else if (splashShowing) {
     displayGlow(look.brightness, drawSplashFrame(canvas, screen.geo, splash, haveLogo ? logo : nullptr, now - splashAt));
-  } else if (toast && now < toastUntil) {
+  } else if (!wifiPreviewUntil && toast && now < toastUntil) {
     drawToastFrame(canvas, screen.geo, toast);
 #ifndef CHUBU_DASAI  // у Dasai нет ни приборки, ни «это не данные SimHub»
-  } else if (dash) {
+  } else if (dash && !wifiPreviewUntil) {
     bool flash = shift && (now / SHIFT_FLASH_HALF_PERIOD_MS) % 2 == 0;
     drawDashFrame(canvas, screen.geo, page, tel, extras, trackMap, flash, now);
-  } else if (bad) {
+  } else if (bad && !wifiPreviewUntil) {
     drawBadDataFrame(canvas, screen.geo, reader.lastRejected());
 #endif
   } else {

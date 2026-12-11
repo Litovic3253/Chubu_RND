@@ -42,6 +42,8 @@ static void stopOutputs() {
   }
 }
 
+uint16_t audioFrequency() { return sounding; }
+
 void audioBegin(const DeviceConfig& board, const SoundConfig& s) {
   stopOutputs();
   sound = s;

@@ -3,25 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111522">
+  <meta name="theme-color" content="#fafafa">
   <link rel="icon" href="data:,">
   <title>Настройки Чубу</title>
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #111522;
-      --card: #1b2233;
-      --control: #131a29;
-      --text: #f4f6fb;
-      --muted: #b7c2d7;
-      --line: #39445b;
-      --input-line: #66748f;
-      --accent: #ffce7a;
-      --accent-text: #231907;
-      --good: #a4e7ca;
-      --bad: #ffb6b1;
-      font: 100%/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color-scheme: light;
+      --bg: #fafafa;
+      --card: #fff;
+      --control: #f4f4f5;
+      --text: #09090b;
+      --muted: #52525b;
+      --line: #e4e4e7;
+      --input-line: #a1a1aa;
+      --accent: #18181b;
+      --accent-text: #fff;
+      --good: #047857;
+      --bad: #b91c1c;
+      font: 100%/1.5 "JetBrains Mono", ui-monospace, Consolas, monospace;
       scroll-padding-bottom: 10rem;
+      scroll-padding-top: 1rem;
     }
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -43,6 +44,39 @@
     h1, h2, p { margin: 0; }
     h1 { font-size: clamp(1.65rem, 6vw, 2.6rem); line-height: 1.12; letter-spacing: -.035em; }
     h2 { font-size: 1.2rem; line-height: 1.25; }
+    .sections { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .85rem; }
+    .sections a {
+      display: inline-flex; align-items: center; min-height: 2.75rem;
+      padding-inline: .65rem; border: 1px solid var(--line); border-radius: .625rem;
+      background: var(--card); color: inherit; text-decoration: none; font-size: .85rem;
+    }
+    .sections a:hover { background: var(--control); }
+    .sections a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .card { scroll-margin-block: 1rem; }
+    .emotion-grid, .pin-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem;
+    }
+    .emotion-tile, .tune-card {
+      display: grid; align-content: start; gap: .5rem; min-width: 0;
+      border: 1px solid var(--line); border-radius: .875rem; padding: .65rem;
+    }
+    .emotion-tile:has(:checked) { border-color: var(--accent); background: var(--control); }
+    .emotion-tile img { width: 100%; }
+    .emotion-tile .switch { justify-content: flex-start; font-size: .8rem; }
+    input[type="checkbox"] { accent-color: var(--accent); }
+    .batch { display: flex; flex-wrap: wrap; gap: .5rem; }
+    textarea {
+      width: 100%; min-height: 4.5rem; padding: .55rem;
+      border: 1px solid var(--input-line); border-radius: .55rem;
+      background: var(--control); color: inherit; font: inherit; resize: vertical;
+    }
+    .device-preview {
+      display: flex; flex-wrap: wrap; gap: .35rem; min-height: 4rem;
+      align-items: center; justify-content: center; padding: .5rem;
+      border-radius: .6rem; background: #070a10; color: #fff;
+      text-align: center; overflow-wrap: anywhere;
+    }
+    .device-preview canvas { width: min(100%, 8rem); image-rendering: pixelated; }
     .subtitle { margin-top: .35rem; }
     .subtitle, .hint { color: var(--muted); font-size: .875rem; }
     .face {
@@ -82,7 +116,7 @@
     label, .label { font-weight: 600; }
     input, select, button { font: inherit; color: inherit; }
     input:not([type="checkbox"]), select, button { min-height: 2.85rem; border-radius: .55rem; }
-    input[type="text"], input[type="file"], select {
+    input[type="text"], input[type="search"], input[type="file"], select {
       width: 100%;
       min-width: 0;
       border: 1px solid var(--input-line);
@@ -109,9 +143,9 @@
     }
     button:active:not(:disabled) { background: var(--line); }
     button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-    button.primary:active:not(:disabled) { background: #ffe2b1; }
+    button.primary:active:not(:disabled) { background: #3f3f46; }
     button:disabled, fieldset:disabled input, fieldset:disabled select { opacity: .58; cursor: default; }
-    :is(button, input, select, summary):focus-visible {
+    :is(button, input, select, summary, textarea):focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 3px;
     }
@@ -184,7 +218,7 @@
     }
     .dock-content { display: grid; gap: .45rem; }
     .actions { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: .5rem; }
-    .actions button { padding-inline: .35rem; }
+    .actions button { padding-inline: .25rem; font-size: .85rem; }
     .feedback { min-width: 0; }
     #dirty { color: var(--muted); font-size: .825rem; }
     #dirty[data-dirty="true"] { color: var(--accent); }
@@ -216,34 +250,55 @@
 <body>
   <header class="wrap">
     <div>
-      <h1>Настройки Чубу</h1>
-      <p class="subtitle">Подключение по Wi-Fi</p>
+      <h1>Чубу</h1>
+      <p class="subtitle" id="device-summary">Подключение по Wi-Fi</p>
     </div>
     <div class="face" id="face" aria-hidden="true"></div>
   </header>
   <main class="wrap">
+    <nav class="sections" aria-label="Разделы настроек">
+      <a href="#screen-title">Экран</a><a href="#emotion-title">Эмоции</a><a href="#splash-title">Заставка</a>
+      <a href="#sound-title">Звуки</a><a href="#motion-title" id="motion-link" hidden>Движение</a>
+      <a href="#hardware-title" id="hardware-link" hidden>Подключение</a>
+    </nav>
     <noscript><p class="error">Для настройки Чубу включите JavaScript в браузере.</p></noscript>
     <form id="settings" autocomplete="off">
       <fieldset id="settings-fields" disabled>
         <legend class="sr-only">Настройки устройства</legend>
         <div class="cards">
           <section class="card" aria-labelledby="screen-title">
-            <h2 id="screen-title">Экран и цвет</h2>
-            <div class="device"><span class="hint">Дисплей</span><strong id="display">—</strong></div>
-            <label class="field" for="color">
-              <span>Цвет свечения</span>
+            <h2 id="screen-title">Экран</h2>
+            <div class="stack" id="screen-fields"></div>
+            <label class="field" id="color-field" for="color">
+              <span>Тип свечения</span>
               <select id="color"></select>
             </label>
             <div class="stack" id="palette-area" hidden>
               <p class="label" id="palette-title">Своя палитра</p>
               <div class="palette" id="palette" role="group" aria-labelledby="palette-title"></div>
             </div>
-            <button type="button" id="preview-color" data-preview="color">Проверить цвет</button>
+            <button type="button" id="preview-color" data-preview="color">Показать на плате</button>
           </section>
 
           <section class="card" aria-labelledby="emotion-title">
             <h2 id="emotion-title">Эмоции</h2>
             <div class="stack" id="look"></div>
+            <div class="stack" id="look-extra"></div>
+            <details id="mask-area" class="preview-area" hidden>
+              <summary>Список эмоций</summary>
+              <div class="stack">
+                <p class="hint">Отмеченные эмоции участвуют в случайном и последовательном показе.</p>
+                <label class="field" for="emotion-search">Поиск по каталогу
+                  <input id="emotion-search" type="search" placeholder="Название или номер эмоции">
+                </label>
+                <div class="batch">
+                  <button type="button" id="mask-all">Выбрать все</button>
+                  <button type="button" id="mask-none">Снять выбор</button>
+                </div>
+                <output id="mask-count" aria-live="polite"></output>
+                <div class="emotion-grid" id="mask-list"></div>
+              </div>
+            </details>
             <div class="stack preview-area" id="emotion-area">
               <div class="split">
                 <label class="field" for="emotion-preview">
@@ -268,7 +323,7 @@
             </label>
             <div id="word-fields" class="stack">
               <label class="field" for="word">
-                <span>Слово</span>
+                <span>Слово на экране</span>
                 <input type="text" id="word" spellcheck="false" autocapitalize="off" aria-describedby="word-hint">
               </label>
               <p class="hint" id="word-hint">До 48 байт, например 24 русские буквы.</p>
@@ -277,11 +332,12 @@
                 <select id="font" aria-describedby="font-hint"></select>
               </label>
               <p class="hint" id="font-hint">Кириллица отображается обычным шрифтом.</p>
+              <label class="field" for="bootEffect">
+                <span>Как появляется слово</span>
+                <select id="bootEffect"></select>
+              </label>
+              <div class="stack" id="word-extra"></div>
             </div>
-            <label class="field" for="bootEffect">
-              <span>Эффект появления</span>
-              <select id="bootEffect"></select>
-            </label>
             <div id="logo-field" class="stack preview-area" hidden>
               <label class="field" for="logo-input">
                 <span>Логотип</span>
@@ -289,17 +345,44 @@
               </label>
               <p class="hint" id="logo-state"></p>
               <canvas class="bitmap" id="logo-bitmap" width="128" height="64" role="img" aria-label="Предпросмотр логотипа" hidden></canvas>
+              <div id="logo-tuning" class="stack" hidden>
+                <label class="field" for="logo-ink">Что в картинке — рисунок (будет светиться)
+                  <select id="logo-ink">
+                    <option value="0">Тёмное на светлом фоне</option>
+                    <option value="1">Светлое на тёмном фоне</option>
+                    <option value="2">Всё непрозрачное (PNG с прозрачным фоном)</option>
+                  </select>
+                </label>
+                <label class="field" for="logo-threshold">
+                  <span class="volume">Порог <output id="logo-threshold-value" for="logo-threshold"></output></span>
+                  <input id="logo-threshold" type="range" min="1" max="254" value="128">
+                </label>
+                <label class="field" for="logo-scale">
+                  <span class="volume">Размер <output id="logo-scale-value" for="logo-scale"></output></span>
+                  <input id="logo-scale" type="range" min="30" max="100" step="5" value="100">
+                </label>
+                <label class="switch" for="logo-dither">Растр — для фото и плавных переходов цвета
+                  <input type="checkbox" role="switch" id="logo-dither">
+                </label>
+              </div>
+              <div class="stack" id="logo-extra"></div>
               <div class="logo-actions">
                 <button type="button" id="logo-clear" hidden>Удалить логотип</button>
                 <button type="button" id="logo-reset" hidden>Отменить замену</button>
               </div>
             </div>
-            <button type="button" id="preview-splash" data-preview="splash">Показать заставку</button>
+            <div class="stack" id="splash-extra"></div>
+            <div id="splash-preview" class="device-preview" aria-hidden="true">
+              <span id="splash-preview-word"></span>
+              <canvas id="splash-preview-logo" width="128" height="64" hidden></canvas>
+            </div>
+            <button type="button" id="preview-splash" data-preview="splash">Показать на плате</button>
           </section>
 
           <section class="card" aria-labelledby="sound-title">
-            <h2 id="sound-title">Звук</h2>
-            <label class="switch" for="sound">Включить звук
+            <h2 id="sound-title">Звуки</h2>
+            <div class="stack" id="sound-extra"></div>
+            <label class="switch" for="sound">Звук включён
               <input type="checkbox" role="switch" id="sound">
             </label>
             <div class="field">
@@ -311,10 +394,31 @@
             </div>
           </section>
 
+          <section class="card" id="motion-panel" aria-labelledby="motion-title" hidden>
+            <h2 id="motion-title">Движение</h2>
+            <div class="stack" id="motion-fields"></div>
+            <p id="imu-state"></p><button id="imu-cal" type="button">Калибровать на месте</button>
+            <p class="hint" id="motion-bus"></p>
+          </section>
+
+          <section class="card" id="hardware-panel" aria-labelledby="hardware-title" hidden>
+            <h2 id="hardware-title">Подключение</h2>
+            <p class="hint">Изменения распайки и поворота вступят в силу после перезапуска.</p>
+            <div class="pin-grid" id="hardware-fields"></div>
+          </section>
+
+          <section class="card wide" id="page-panel" aria-labelledby="page-title" hidden>
+            <h2 id="page-title">Панели</h2>
+            <div class="pin-grid" id="page-list"></div>
+          </section>
+
           <details class="card wide" id="tune-details">
             <summary><h2>Мелодии событий</h2></summary>
             <div class="stack">
-              <p class="hint" id="tune-hint">Пишите ноту, длительность и паузу в миллисекундах, например C4 120 30 E4 200 0. Пустое поле оставляет событие без своей мелодии.</p>
+              <details>
+                <summary>Как записать свою мелодию</summary>
+                <p class="hint" id="tune-hint">Для каждой ноты укажите длительность и паузу в миллисекундах, например C5 90 10 E5 200 0. Пустое поле задаёт тишину.</p>
+              </details>
               <div class="tunes" id="tunes"></div>
             </div>
           </details>
@@ -336,24 +440,12 @@
     </div>
   </footer>
 
-  <!--EMOTION_THUMBS-->
+  <!--WIFI_CATALOG-->
   <script>
     (() => {
       'use strict';
 
-      // Индексы совпадают с DASAI (app/src/core/dasai.ts) и номерами в прошивке.
-      const emotions = [
-        'Злюка', 'Сердитый взгляд', 'Пчела', 'Плач', 'Слёзы ручьём', 'Презрительная усмешка',
-        'Головокружение', 'Dasai', 'Dasai 2', 'Обычные глазки', 'Светофор', 'Дальний свет',
-        'Чертёнок', 'Демон', 'Дьявольские глаза', 'Отвлёкся', 'Яйцо', 'Гнев', 'Якура',
-        'Красавчик', 'Счастье', 'Чих', 'Сильный чих', 'Хе-хе', 'Конничива', 'Так держать!',
-        'Дразнилка', 'Любовь', 'Сердечки', 'Mochi', 'MochiDoo', 'Музыка', 'Неон', 'Вспышка',
-        'Прищур', 'Взгляд вправо', 'Взгляд влево', 'Взгляд вниз', 'Полиция', 'Пинг-понг',
-        'Дождь', 'Сакура', 'Самурай', 'Испуг', 'Сонливость', 'Улыбка', 'Скорость', 'Звёзды',
-        'Водяной пистолет', 'Водяной пистолет 2', 'Суши', 'Турбо', 'Лассо', 'Уменьшение',
-        'Вверх-вниз', 'UwU', 'Колёса', 'Выхлоп', 'Огонь из выхлопа', 'Скорость 2', 'Крик',
-        'Машина', 'Токио — Осака', 'Скорость 3',
-      ];
+      const { emotions, thumbs, presets, tunes, panels } = wifiCatalog;
       // Имена и номера настроек из app/src/core/board.ts и app/src/core/setup.ts.
       const displays = [
         'OLED 0,96″ 128×64 (SSD1306)', 'OLED 1,3″ 128×64 (SH1106)', 'TFT 1,77″ 128×160 (ST7735)',
@@ -375,19 +467,71 @@
         'Печатная машинка', 'Неоновая вывеска', 'Сборка из точек', 'Рост из центра',
         'Лазерный луч', 'Падение с отскоком', 'Блик', 'Помехи (глитч)'];
       const shows = ['Только слово', 'Только логотип', 'Слово, потом логотип', 'Логотип, потом слово'];
-      const tuneNames = ['При включении', 'Шифт-пойнт', 'Касание', 'Двойное касание', 'Удержание',
-        'Появление логотипа', 'Открытие меню', 'Сохранение настроек', 'Выход без сохранения',
-        'Листание меню', 'Игра пошла', 'Игра пропала', 'Смена страницы'];
+      const tuneNames = tunes.map(tune => tune.title);
       const taps = [[-2, 'Случайная эмоция'], [-3, 'Следующая эмоция'], [-1, 'Ничего']];
       const lookFields = [
-        ['idle', 'В покое', [[-2, 'Случайные эмоции'], [-1, 'Только моргание']], [-3, 'Случайные эмоции']],
+        ['idle', 'В покое', [[-2, 'Случайные эмоции время от времени'], [-1, 'Только «Обычные глазки»']], [-3, 'Случайные эмоции время от времени']],
         ['intro', 'При включении', [[-1, 'Ничего — сразу глазки']]],
         ['touch', 'Касание', taps, [-4, 'Случайная эмоция']],
         ['doubleTouch', 'Двойное касание', [taps[1], taps[0], taps[2]], [-4, 'Случайная эмоция']],
       ];
       const integers = ['color', 'idle', 'intro', 'touch', 'doubleTouch', 'volume', 'font', 'bootEffect'];
+      const flags = ['sound', 'splash'];
+      const gpios = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 20, 21].map(pin => [pin, 'GPIO' + pin]);
+      const optionalGpios = [[-1, 'нет'], ...gpios];
+      const when = {
+        oled: () => Number(byId('display').value) < 2,
+        spi: () => Number(byId('display').value) >= 2,
+        i2s: () => Number(byId('out').value) === 2,
+        led: () => Number(byId('led').value) >= 0,
+        touch: () => Number(byId('touchPin').value) >= 0,
+      };
+      const seconds = ms => (Number(ms) / 1000).toLocaleString('ru') + ' с';
+      const level = value => value + ' из 10';
+      const extended = [
+        ['screen-fields', 'display', 'Какой экран установлен', indexed(displays)],
+        ['screen-fields', 'rotation', 'Поворот', state => indexed(['0°', '90°', '180°', '270°'])
+          .filter(([id]) => state.display >= 2 || id % 2 === 0)],
+        ['screen-fields', 'brightness', 'Яркость экрана', { min: 1, max: 10, show: level }],
+        ['screen-fields', 'invert', 'Негатив — весь экран тёмным по светлому', 'flag'],
+        ['look-extra', 'speed', 'Скорость анимаций', { min: 50, max: 200, show: value => value + '%' }],
+        ['look-extra', 'pause', 'Пауза между случайными эмоциями', {
+          min: 0, max: 60, show: value => Number(value) ? `${value}–${value * 2} с` : 'без паузы',
+        }],
+        ['look-extra', 'lang', 'Язык меню', indexed(['English', 'Русский'])],
+        ['word-extra', 'wordSize', 'Размер слова', [[0, 'Авто'], ...Array.from({ length: 76 }, (_, i) => [i + 25, i + 25 + '%'])]],
+        ['word-extra', 'appearMs', 'Скорость появления', { min: 100, max: 10000, show: seconds }],
+        ['word-extra', 'holdMs', 'Сколько держать слово', { min: 0, max: 10000, show: seconds }],
+        ['logo-extra', 'logoEffect', 'Как появляется логотип', indexed(effects)],
+        ['logo-extra', 'logoAppearMs', 'Скорость появления логотипа', { min: 100, max: 10000, show: seconds }],
+        ['logo-extra', 'logoHoldMs', 'Сколько держать логотип', { min: 0, max: 10000, show: seconds }],
+        ['splash-extra', 'smooth', 'Плавность', { min: 1, max: 10, show: level }],
+        ['sound-extra', 'out', 'Чем звучать', [[1, 'Пищалка'], [2, 'Усилитель I2S (MAX98357A и похожие)'], [0, 'Без звука']]],
+        ['sound-extra', 'clips', 'Звуки анимаций Dasai', 'flag'],
+        ['sound-extra', 'lrck', 'LRCK (LRC, WS)', gpios, when.i2s],
+        ['sound-extra', 'bck', 'BCLK (BCK)', gpios, when.i2s],
+        ['sound-extra', 'din', 'DIN', gpios, when.i2s],
+        ['motion-fields', 'motionEnabled', 'Реагировать на движение', 'flag'],
+        ['motion-fields', 'motionSda', 'SDA', gpios, when.spi],
+        ['motion-fields', 'motionScl', 'SCL', gpios, when.spi],
+        ...['Разгон', 'Торможение', 'Поворот влево', 'Поворот вправо'].map((name, i) =>
+          ['motion-fields', 'motion' + i, name, state => [[-1, 'Без реакции'], ...emotionChoices(state)]]),
+        ['hardware-fields', 'sda', 'Экран SDA', gpios, when.oled],
+        ['hardware-fields', 'scl', 'Экран SCL', gpios, when.oled],
+        ['hardware-fields', 'sck', 'Экран SCK (SCL)', gpios, when.spi],
+        ['hardware-fields', 'mosi', 'Экран MOSI (SDA)', gpios, when.spi],
+        ['hardware-fields', 'cs', 'Экран CS', optionalGpios, when.spi],
+        ['hardware-fields', 'dc', 'Экран DC', gpios, when.spi],
+        ['hardware-fields', 'rst', 'Экран RST (RES)', optionalGpios, when.spi],
+        ['hardware-fields', 'bl', 'Подсветка (BL)', optionalGpios, when.spi],
+        ['hardware-fields', 'touchPin', 'Сенсор TTP223', optionalGpios],
+        ['hardware-fields', 'touchActiveHigh', 'Активный высокий уровень сенсора', 'flag', when.touch],
+        ['hardware-fields', 'buzzer', 'Пищалка', optionalGpios],
+        ['hardware-fields', 'led', 'Светодиод', optionalGpios],
+        ['hardware-fields', 'ledOn', 'Светодиод включён', 'flag', when.led],
+      ];
       const previews = { emotion: 'Эмоция показана.', sound: 'Мелодия отправлена на Чубу.',
-        splash: 'Заставка показана.', color: 'Цвет применён для предпросмотра.' };
+        splash: 'Заставка показана.', color: 'Экран обновлён для предпросмотра.' };
       const readyMessage = 'Предпросмотр работает на Чубу.';
       const hexColor = value => '#' + value.toString(16).padStart(6, '0');
       const logoPattern = /^(?:[a-f0-9]{2048})?$/i;
@@ -395,11 +539,11 @@
       const form = byId('settings');
       const fields = byId('settings-fields');
       const logoCanvas = byId('logo-bitmap');
-      const thumbs = typeof emotionThumbs === 'undefined' ? [] : emotionThumbs;
 
       let saved = null;
       let savedForm = '';
       let logoDraft = null;
+      let logoSource = null;
       let busy = false;
       let closed = false;
       let verifyingSave = false;
@@ -424,29 +568,144 @@
         return names.map((name, id) => [id, name]);
       }
 
+      function emotionChoices(state) {
+        return [...new Set(state.installed)].sort((a, b) => a - b).map(id =>
+          [id, `${id + 1}. ${emotions[id] ?? 'Эмоция'}`]);
+      }
+
+      function setThumb(img, id) {
+        const src = thumbs[id];
+        img.hidden = typeof src !== 'string' || !src.startsWith('data:image/png;base64,');
+        if (img.hidden) img.removeAttribute('src');
+        else if (img.getAttribute('src') !== src) img.src = src;
+      }
+
+      function previewButton(kind, label, attrs = {}) {
+        return element('button', { type: 'button', 'data-preview': kind, ...attrs }, label);
+      }
+
+      function emotionField(id, name) {
+        const group = element('div', { class: 'stack' });
+        const label = element('label', { class: 'field', for: id }, name);
+        label.append(element('select', { id }));
+        const sample = element('div', { class: 'split', id: id + '-sample', hidden: '' });
+        sample.append(element('img', { class: 'bitmap', width: 128, height: 64, alt: '' }),
+          previewButton('emotion', 'Показать', { 'data-choice': id, 'aria-label': 'Показать на плате: ' + name }));
+        group.append(label, sample);
+        return group;
+      }
+
+      function buildExtended() {
+        for (const [section, id, name, config] of extended) {
+          if (/^motion[0-3]$/.test(id)) {
+            const group = emotionField(id, name);
+            group.id = id + '-field';
+            byId(section).append(group);
+            continue;
+          }
+          const label = element('label', { class: config === 'flag' ? 'switch' : 'field', for: id, id: id + '-field' });
+          if (config === 'flag') {
+            label.append(name, element('input', { id, type: 'checkbox', role: 'switch' }));
+          } else if (config.show) {
+            const caption = element('span', { class: 'volume' });
+            caption.append(name, element('output', { id: id + '-value', for: id }));
+            label.append(caption, element('input', { id, type: 'range', min: config.min, max: config.max }));
+          } else {
+            label.append(name, element('select', { id }));
+          }
+          byId(section).append(label);
+        }
+      }
+
       function buildFields() {
         for (const [id, name] of lookFields) {
-          const label = element('label', { class: 'field', for: id }, name);
-          label.append(element('select', { id }));
-          byId('look').append(label);
+          byId('look').append(emotionField(id, name));
         }
+        buildExtended();
         paletteRoles.forEach((name, index) => {
           const id = 'palette' + index;
           const label = element('label', { for: id }, name);
           label.append(element('input', { type: 'color', id }));
           byId('palette').append(label);
         });
-        tuneNames.forEach((name, id) => {
+        tunes.forEach(({ title: name, hint }, id) => {
           const inputId = 'tune' + id;
-          const label = element('label', { class: 'field', for: inputId }, name);
-          label.append(element('input', { id: inputId, type: 'text', spellcheck: 'false',
-            autocapitalize: 'off', 'aria-describedby': 'tune-hint' }));
-          const button = element('button', { type: 'button', id: 'preview-tune' + id, 'data-preview': 'sound',
-            'data-id': id, 'aria-label': 'Послушать мелодию «' + name + '»' }, 'Послушать');
-          const row = element('div', { class: 'split' });
-          row.append(label, button);
+          const presetId = 'preset' + id;
+          const label = element('label', { class: 'field', for: presetId }, name);
+          const preset = element('select', { id: presetId });
+          const choices = [[-1, 'Своя мелодия'], [-2, 'Тишина'], ...presets
+            .flatMap((item, index) => item.slots.includes(id) ? [[index, item.title]] : [])];
+          choose(preset, choices);
+          label.append(preset);
+          const notes = element('label', { class: 'field', for: inputId }, 'Ноты');
+          notes.append(element('textarea', { id: inputId, rows: 2, spellcheck: 'false',
+            autocapitalize: 'off', 'aria-describedby': 'tune-hint', placeholder: 'Тишина',
+            'aria-label': 'Ноты · ' + name }));
+          preset.addEventListener('change', () => {
+            const choice = Number(preset.value);
+            if (choice === -1) {
+              byId(inputId).focus();
+              return;
+            }
+            byId(inputId).value = presets[choice]?.text ?? '';
+            refresh();
+          });
+          const row = element('div', { class: 'tune-card', id: 'tune-card' + id });
+          row.append(label, element('p', { class: 'hint' }, hint), notes,
+            previewButton('sound', 'Прослушать на плате', { 'data-id': id, 'aria-label': 'Прослушать на плате: ' + name }));
           byId('tunes').append(row);
         });
+      }
+
+      function buildMask(state) {
+        const list = byId('mask-list');
+        byId('mask-area').hidden = state.emotionMask === undefined || !state.installed.length;
+        list.replaceChildren();
+        if (state.emotionMask === undefined) return;
+        const mask = BigInt('0x' + state.emotionMask);
+        for (const [id, name] of emotionChoices(state)) {
+          if (id >= 64) continue;
+          const tile = element('div', { class: 'emotion-tile' });
+          const label = element('label', { class: 'switch' });
+          const check = element('input', { type: 'checkbox', 'data-emotion': id });
+          check.checked = (mask & (1n << BigInt(id))) !== 0n;
+          label.append(check, name);
+          const img = element('img', { class: 'bitmap', width: 128, height: 64, loading: 'lazy', alt: '' });
+          setThumb(img, id);
+          tile.append(img, label, previewButton('emotion', 'Показать', {
+            'data-id': id, 'aria-label': 'Показать на плате: ' + name,
+          }));
+          list.append(tile);
+        }
+      }
+
+      function maskChecks() {
+        return [...byId('mask-list').querySelectorAll('input[data-emotion]')];
+      }
+
+      function filterMask() {
+        const normalize = value => value.toLocaleLowerCase('ru').replaceAll('ё', 'е');
+        const query = normalize(byId('emotion-search').value.trim());
+        for (const check of maskChecks()) {
+          const id = Number(check.dataset.emotion);
+          const matches = /^\d+$/.test(query) ? id + 1 === Number(query) :
+            normalize(emotions[id] ?? '').includes(query);
+          check.closest('.emotion-tile').hidden = !matches;
+        }
+      }
+
+      function buildPages(state) {
+        const list = byId('page-list');
+        list.replaceChildren();
+        byId('page-panel').hidden = !(state.pageCount > 0) || state.pageMask === undefined;
+        if (byId('page-panel').hidden) return;
+        for (let id = 0; id < state.pageCount; id++) {
+          const label = element('label', { class: 'switch' });
+          const check = element('input', { type: 'checkbox', 'data-page': id });
+          check.checked = (state.pageMask >>> id & 1) === 1;
+          label.append(panels[id] ?? 'Панель ' + (id + 1), check);
+          list.append(label);
+        }
       }
 
       function status(message, kind = '') {
@@ -459,12 +718,35 @@
         const body = new URLSearchParams();
         for (const id of integers) body.set(id, byId(id).value);
         body.set('palette', paletteRoles.map((_, i) => parseInt(byId('palette' + i).value.slice(1), 16)).join(','));
-        for (const id of ['sound', 'splash']) body.set(id, byId(id).checked ? '1' : '0');
+        for (const id of flags) body.set(id, byId(id).checked ? '1' : '0');
         body.set('word', byId('word').value);
-        tuneNames.forEach((_, i) => body.set('tune' + i, byId('tune' + i).value));
+        saved?.tunes.forEach((_, i) => body.set('tune' + i, byId('tune' + i).value));
         if (saved && saved.show !== undefined) body.set('show', byId('show').value);
+        for (const [, id, , config] of extended) {
+          if (saved?.[id] === undefined || (id === 'display' && saved.rotation === undefined)) continue;
+          const field = byId(id);
+          body.set(id, config === 'flag' ? Number(field.checked) : field.value);
+        }
+        if (saved?.emotionMask !== undefined) {
+          let mask = BigInt('0x' + saved.emotionMask);
+          for (const check of maskChecks()) {
+            const bit = 1n << BigInt(check.dataset.emotion);
+            mask = check.checked ? mask | bit : mask & ~bit;
+          }
+          body.set('emotionMask', mask.toString(16).padStart(16, '0'));
+        }
+        if (saved?.pageMask !== undefined && saved.pageCount > 0) {
+          let mask = 0;
+          for (const check of byId('page-list').querySelectorAll('input:checked')) mask += 2 ** Number(check.dataset.page);
+          body.set('pageMask', mask);
+        }
         if (logo !== null) body.set('logo', logo);
         return body;
+      }
+
+      function changes(body) {
+        const before = new URLSearchParams(savedForm);
+        return new URLSearchParams([...body].filter(([key, value]) => before.get(key) !== value));
       }
 
       function isDirty() {
@@ -483,31 +765,70 @@
         byId('save').disabled = busy || closed || !dirty;
         byId('volume-value').value = byId('volume').value + ' из 10';
 
-        const color = Number(byId('color').value);
+        const color = when.oled() ? 0 : Number(byId('color').value);
+        byId('color-field').hidden = when.oled();
         byId('palette-area').hidden = !saved || color !== 7;
         const face = byId('face');
-        face.style.color = color === 7 ? byId('palette3').value : hexColor(colors[color]?.[1] ?? 0xFFCE7A);
-        face.style.backgroundColor = color === 8 ? '#fff' : '';
-        const thumb = byId('emotion-thumb');
-        const src = thumbs?.[byId('emotion-preview').value];
-        thumb.hidden = typeof src !== 'string' || !src.startsWith('data:image/png;base64,');
-        if (thumb.hidden) thumb.removeAttribute('src');
-        else if (thumb.getAttribute('src') !== src) thumb.src = src;
+        const inverted = (color === 8) !== byId('invert').checked;
+        const ink = inverted ? '#09090b' : color === 7 ? byId('palette3').value :
+          hexColor(colors[color === 8 ? 0 : color]?.[1] ?? 0xFFFFFF);
+        const paper = inverted ? '#fff' : '#070a10';
+        face.style.color = ink;
+        face.style.backgroundColor = paper;
+        face.style.borderRadius = Number(byId('display').value) === 4 ? '50%' : '';
+        setThumb(byId('emotion-thumb'), byId('emotion-preview').value);
+        for (const id of [...lookFields.map(([key]) => key), 'motion0', 'motion1', 'motion2', 'motion3']) {
+          const sample = byId(id + '-sample');
+          const value = Number(byId(id).value);
+          sample.hidden = !byId(id).value || value < 0 || !saved?.installed.includes(value);
+          setThumb(sample.querySelector('img'), value);
+        }
+
+        for (const [, id, , config, visible] of extended) {
+          byId(id + '-field').hidden = saved?.[id] === undefined || !!visible && !visible();
+          if (config.show) byId(id + '-value').value = config.show(byId(id).value);
+        }
+        byId('motion-bus').hidden = !when.oled();
+        byId('motion-bus').textContent = `Подключите параллельно OLED · SDA → GPIO${byId('sda').value}, SCL → GPIO${byId('scl').value}.`;
+        for (const [id, tune] of tunes.entries()) {
+          byId('tune-card' + id).hidden = saved?.tunes[id] === undefined ||
+            (saved?.pageCount === 0 && tune.simhub);
+          const text = byId('tune' + id).value;
+          const preset = presets.findIndex(item => item.slots.includes(id) && item.text === text);
+          byId('preset' + id).value = String(text ? preset : -2);
+        }
+        const checks = maskChecks();
+        byId('mask-count').value = `Выбрано ${checks.filter(check => check.checked).length} из ${checks.length}`;
 
         const show = Number(byId('show').value);
+        const splashPreview = byId('splash-preview');
+        const word = byId('splash-preview-word');
+        const logo = byId('splash-preview-logo');
+        word.textContent = byId('word').value;
+        word.hidden = show === 1 || !word.textContent;
+        word.style.order = show === 3 ? 1 : 0;
+        word.style.fontSize = (Number(byId('wordSize').value) || 100) / 100 * 1.2 + 'rem';
+        word.style.fontStyle = Number(byId('font').value) === 5 ? 'italic' : '';
+        word.style.fontWeight = Number(byId('font').value) === 2 ? '800' : '';
+        logo.hidden = show === 0 || !(logoDraft ?? saved?.logo);
+        splashPreview.hidden = word.hidden && logo.hidden;
+        splashPreview.style.color = ink;
+        splashPreview.style.backgroundColor = paper;
         byId('word-fields').hidden = show === 1;
         byId('logo-field').hidden = !saved || saved.hasLogo === undefined || show === 0;
-        byId('preview-color').disabled = saved?.display === 0 || saved?.display === 1;
+        byId('preview-color').disabled = !saved || (saved.brightness === undefined && when.oled());
       }
 
       function reportLogo() {
         const hex = logoDraft ?? saved.logo ?? '';
         const hasLogo = logoDraft === null ? saved.hasLogo : !!logoDraft;
         byId('logo-state').textContent = logoDraft === '' ? 'Логотип будет удалён при сохранении.' :
+          logoSource && !hasLogo ? 'Рисунок не виден. Измените порог или выберите другой тип рисунка.' :
           logoDraft !== null ? 'Изображение подготовлено в размере 128×64.' :
           hasLogo ? 'Логотип записан на плате.' : 'Логотип ещё не загружен.';
+        byId('logo-tuning').hidden = !logoSource;
         byId('logo-clear').hidden = !hasLogo;
-        byId('logo-reset').hidden = logoDraft === null;
+        byId('logo-reset').hidden = logoDraft === null && !logoSource;
         byId('logo-reset').textContent = logoDraft === '' ? 'Отменить удаление' : 'Отменить замену';
         logoCanvas.hidden = !hex;
         if (!hex) return;
@@ -522,17 +843,20 @@
           }
         }
         context.putImageData(image, 0, 0);
+        byId('splash-preview-logo').getContext('2d').putImageData(image, 0, 0);
       }
 
       function apply(state) {
         const lastPreview = byId('emotion-preview').value;
         saved = state;
-        logoDraft = null;
+        const imuStates={off:'Датчик выключен',missing:'MPU6050 не найден',calibrating:'Идёт калибровка',ready:'Датчик готов'};
+        byId('imu-state').textContent=imuStates[state.motionStatus] || '';
+        byId('imu-cal').disabled=!['ready','calibrating'].includes(state.motionStatus);
+        resetLogoDraft();
         verifyingSave = false;
-        byId('display').textContent = displays[state.display] ?? `Тип ${state.display}`;
+        byId('device-summary').textContent = displays[state.display] ?? `Экран ${state.display}`;
         choose(byId('color'), colorOrder.map(id => [id, colors[id][0]]), state.color);
-        const installed = [...new Set(state.installed)].sort((a, b) => a - b)
-          .map(id => [id, emotions[id] ?? `Эмоция ${id}`]);
+        const installed = emotionChoices(state);
         for (const [id, , specials, legacy] of lookFields) {
           const choices = specials.concat(installed);
           if (state[id] === legacy?.[0]) {
@@ -550,10 +874,23 @@
         choose(byId('bootEffect'), indexed(effects), state.bootEffect);
         choose(byId('show'), indexed(shows), state.show);
         byId('show-field').hidden = state.show === undefined;
-        for (const id of ['sound', 'splash']) byId(id).checked = state[id];
+        for (const id of flags) byId(id).checked = state[id];
         for (const id of ['word', 'volume']) byId(id).value = state[id];
         state.palette.forEach((value, i) => { byId('palette' + i).value = hexColor(value); });
         tuneNames.forEach((_, i) => { byId('tune' + i).value = state.tunes[i] ?? ''; });
+        for (const [, id, , config] of extended) {
+          const field = byId(id);
+          if (config === 'flag') field.checked = Boolean(state[id]);
+          else if (config.show) field.value = state[id] ?? config.min;
+          else choose(field, typeof config === 'function' ? config(state) : config, state[id]);
+        }
+        for (const suffix of ['panel', 'link']) {
+          byId('motion-' + suffix).hidden = state.motionEnabled === undefined;
+          byId('hardware-' + suffix).hidden = state.sda === undefined;
+        }
+        buildMask(state);
+        filterMask();
+        buildPages(state);
         byId('logo-input').value = '';
         reportLogo();
         savedForm = params().toString();
@@ -575,7 +912,8 @@
               color: 'Цвет свечения', palette: 'Своя палитра', idle: 'В покое', intro: 'При включении',
               touch: 'Касание', doubleTouch: 'Двойное касание', sound: 'Звук', volume: 'Громкость',
               splash: 'Заставка', word: 'Слово', font: 'Шрифт', bootEffect: 'Эффект появления',
-              show: 'Что показывать', logo: 'Логотип',
+              show: 'Что показывать', logo: 'Логотип', emotionMask: 'Список эмоций', pageMask: 'Панели',
+              hardware: 'Подключение', motion: 'Движение', ...Object.fromEntries(extended.map(([, id, name]) => [id, name])),
             };
             const reason = data?.error;
             const label = Object.hasOwn(labels, reason) ? labels[reason] :
@@ -600,7 +938,12 @@
             !Array.isArray(state.palette) || state.palette.length !== 5 ||
             !state.palette.every(v => Number.isInteger(v) && v >= 0 && v <= 0xFFFFFF) ||
             !Array.isArray(state.installed) || !state.installed.every(v => Number.isSafeInteger(v) && v >= 0) ||
-            !Array.isArray(state.tunes) || !state.tunes.every(v => typeof v === 'string') ||
+            !Array.isArray(state.tunes) || state.tunes.length > tunes.length || !state.tunes.every(v => typeof v === 'string') ||
+            extended.some(([, id, , config]) => state[id] !== undefined &&
+              (config === 'flag' ? typeof state[id] !== 'boolean' : !Number.isSafeInteger(state[id]))) ||
+            (state.emotionMask !== undefined && (typeof state.emotionMask !== 'string' || !/^[0-9a-f]{16}$/i.test(state.emotionMask))) ||
+            (state.pageMask !== undefined && (!Number.isInteger(state.pageMask) || state.pageMask < 0 || state.pageMask > 0xFFFFFFFF)) ||
+            (state.pageCount !== undefined && (!Number.isInteger(state.pageCount) || state.pageCount < 0 || state.pageCount > 32)) ||
             (state.show !== undefined && !Number.isSafeInteger(state.show)) ||
             (state.hasLogo !== undefined && typeof state.hasLogo !== 'boolean') ||
             (state.logo !== undefined && (typeof state.logo !== 'string' || !logoPattern.test(state.logo)))) {
@@ -628,17 +971,28 @@
         const word = body.get('word');
         let invalid = null;
         let message = '';
-        if (new TextEncoder().encode(word).length > 48 || /[^\x20-\x7e\u0400-\u045f]|;/.test(word)) {
+        if (logoSource && logoDraft === null) {
+          invalid = byId('logo-threshold');
+          message = 'Рисунок логотипа не виден. Измените порог или отмените замену.';
+        } else if (new TextEncoder().encode(word).length > 48 || /[^\x20-\x7e\u0400-\u045f]|;/.test(word)) {
           invalid = byId('word');
           message = 'Слово должно содержать до 48 байт. Допустимы кириллица, латиница, цифры и знаки клавиатуры, кроме точки с запятой.';
         } else if (Number(body.get('show')) === 1 && (event === 'splash' || body.get('splash') === '1') &&
                    !(logoDraft === null ? saved.hasLogo : logoDraft)) {
           invalid = byId('logo-input');
           message = 'Загрузите логотип или выберите другой режим заставки.';
+        } else if (Number(body.get('show')) !== 1 && !word.trim() &&
+                   (body.get('splash') === '1' || (event === 'splash' && !((logoDraft ?? saved.logo) && Number(body.get('show')) >= 2)))) {
+          invalid = byId('word');
+          message = 'Укажите слово для заставки.';
+        } else if (!event && body.get('pageMask') === '0') {
+          invalid = byId('page-list').querySelector('input');
+          message = 'Выберите хотя бы одну панель.';
         }
-        for (let i = 0; !invalid && i < tuneNames.length; i++) {
-          const tokens = body.get('tune' + i).split(/[ ,\t\n\r]+/).filter(Boolean);
-          const valid = tokens.length <= 192 && tokens.length % 3 === 0 && tokens.every((token, index) => {
+        for (let i = 0; !invalid && i < saved.tunes.length; i++) {
+          const text = body.get('tune' + i);
+          const tokens = text.split(/[ ,\t\n\r]+/).filter(Boolean);
+          const valid = text.length <= 400 && tokens.length <= 192 && tokens.length % 3 === 0 && tokens.every((token, index) => {
             if (index % 3 === 0) return /^(?:[PR]|[A-G](?:#[0-8]|[0-8]S?))$/i.test(token);
             return /^\d{1,5}$/.test(token) && Number(token) >= (index % 3 === 1 ? 1 : 0) && Number(token) <= 5000;
           });
@@ -666,14 +1020,15 @@
         const body = params();
         if (!validate(body)) return;
         run('Сохраняем настройки…', 'Не удалось сохранить настройки.', async () => {
-          await request('save', body);
+          const result = await request('save', changes(body));
           verifyingSave = true;
           status('Перечитываем настройки с платы…');
           let state;
           try {
             state = await readSettings();
           } catch (error) {
-            status('Плата приняла запись. Не удалось перечитать настройки. ' + error.message, 'error');
+            status(result?.restart ? 'Плата приняла запись и перезапускается. Подключитесь снова и нажмите «Перечитать».' :
+              'Плата приняла запись. Не удалось перечитать настройки. ' + error.message, result?.restart ? 'ok' : 'error');
             return;
           }
           const requestedLogo = body.get('logo');
@@ -681,14 +1036,23 @@
           apply(state);
           const matches = savedForm === body.toString() &&
             (requestedLogo === null || (state.logo ?? '').toLowerCase() === requestedLogo);
-          status(matches ? 'Настройки сохранены и проверены.' : 'Настройки сохранены. Показаны значения, которые вернула плата.', 'ok');
+          const message = matches ? 'Настройки сохранены и проверены.' : 'Настройки сохранены. Показаны значения, которые вернула плата.';
+          status(message + (result?.restart ? ' Чубу перезапускается.' : ''), 'ok');
         });
       }
 
       function preview(event, id) {
         if (busy || closed || !saved) return;
-        const body = params();
-        if (!validate(body, event)) return;
+        const draft = params();
+        if (event === 'sound') draft.set('sound', '1');
+        if (!validate(draft, event)) return;
+        const body = changes(draft);
+        for (const [, key] of extended.filter(([section]) => section === 'hardware-fields')) {
+          if (key !== 'ledOn') body.delete(key);
+        }
+        for (const key of ['display', 'rotation', 'out', 'lrck', 'bck', 'din', 'motionEnabled', 'motionSda', 'motionScl']) {
+          body.delete(key);
+        }
         body.set('event', event);
         if (id !== undefined) body.set('id', id);
         run('Отправляем на Чубу…', 'Не удалось запустить предпросмотр.', async () => {
@@ -697,94 +1061,96 @@
         });
       }
 
-      async function packLogo(file) {
-        const url = URL.createObjectURL(file);
-        const image = new Image();
-        try {
-          image.src = url;
-          await image.decode();
-          if (image.naturalWidth * image.naturalHeight > 16000000) {
-            throw new Error('Выберите изображение размером до 16 мегапикселей.');
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = 128;
-          canvas.height = 64;
-          const context = canvas.getContext('2d', { willReadFrequently: true });
-          const scale = Math.min(128 / image.naturalWidth, 64 / image.naturalHeight);
-          const w = Math.max(1, Math.round(image.naturalWidth * scale));
-          const h = Math.max(1, Math.round(image.naturalHeight * scale));
-          const left = Math.floor((128 - w) / 2);
-          const top = Math.floor((64 - h) / 2);
-          context.drawImage(image, left, top, w, h);
-          const { data } = context.getImageData(left, top, w, h);
-          const light = i => (299 * data[i] + 587 * data[i + 1] + 114 * data[i + 2]) / 1000;
-          let transparent = 0;
-          let edgeLight = 0;
-          let edgePixels = 0;
-          for (let y = 0; y < h; y++) {
-            for (let x = 0; x < w; x++) {
-              const i = (y * w + x) * 4;
-              if (data[i + 3] < 128) transparent++;
-              if (x === 0 || x === w - 1 || y === 0 || y === h - 1) {
-                edgeLight += light(i);
-                edgePixels++;
-              }
-            }
-          }
-          const darkInk = edgeLight >= edgePixels * 128;
-          const useAlpha = transparent > w * h / 20;
-          const packed = new Uint8Array(1024);
-          for (let y = 0; y < h; y++) {
-            for (let x = 0; x < w; x++) {
-              const i = (y * w + x) * 4;
-              const on = data[i + 3] >= 128 && (useAlpha || (darkInk ? light(i) < 128 : light(i) >= 128));
-              if (!on) continue;
-              const targetX = x + left;
-              packed[(y + top) * 16 + (targetX >> 3)] |= 0x80 >> (targetX & 7);
-            }
-          }
-          if (!packed.some(byte => byte !== 0)) throw new Error('Силуэт не виден. Выберите более контрастное изображение.');
-          return Array.from(packed, byte => byte.toString(16).padStart(2, '0')).join('');
-        } catch (error) {
-          if (error.name === 'EncodingError') throw new Error('Выберите изображение в поддерживаемом формате.');
-          throw error;
-        } finally {
-          URL.revokeObjectURL(url);
+      function resetLogoDraft() { logoSource = null; logoDraft = null; }
+      function rasterizeLogo() {
+        const c = document.createElement('canvas');
+        c.width=128; c.height=64;
+        const ctx=c.getContext('2d',{willReadFrequently:true});
+        const scale=Number(byId('logo-scale').value)/100;
+        const threshold=Number(byId('logo-threshold').value);
+        byId('logo-scale-value').value=Math.round(scale*100)+'%';
+        byId('logo-threshold-value').value=threshold;
+        const ratio=Math.min(128/logoSource.width,64/logoSource.height)*scale;
+        const w=Math.max(1,Math.round(logoSource.width*ratio)), h=Math.max(1,Math.round(logoSource.height*ratio));
+        ctx.drawImage(logoSource,Math.floor((128-w)/2),Math.floor((64-h)/2),w,h);
+        const pixels=ctx.getImageData(0,0,128,64).data;
+        const bytes=new Uint8Array(1024);
+        const ink=Number(byId('logo-ink').value), raster=byId('logo-dither').checked;
+        const matrix=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+        for(let i=0;i<8192;i++) {
+          const n=i*4, alpha=pixels[n+3]/255;
+          const light=(299*pixels[n]+587*pixels[n+1]+114*pixels[n+2])/1000;
+          const intensity=(ink===2 ? 255 : ink===1 ? light : 255-light)*alpha;
+          const limit=threshold+(raster?(matrix[(i&3)+4*((i>>7)&3)]-7.5)*12:0);
+          if(alpha && intensity>=Math.max(1,Math.min(255,limit)))bytes[i>>3]|=128>>(i&7);
         }
+        logoDraft=bytes.some(Boolean)?Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''):null;
+        reportLogo(); refresh();
+      }
+      for(const id of ['logo-scale','logo-threshold','logo-ink','logo-dither'])
+        byId(id).addEventListener('input',()=>{if(logoSource)rasterizeLogo()});
+      async function loadLogo(file) {
+        const url=URL.createObjectURL(file);
+        try {
+          const img=new Image(); img.src=url; await img.decode();
+          if(img.width*img.height>16000000)throw new Error('Выберите изображение до 16 мегапикселей.');
+          logoSource=img; rasterizeLogo();
+        } finally { URL.revokeObjectURL(url); }
       }
 
+      buildFields();
+      byId('imu-cal').addEventListener('click',()=>run('Калибруем датчик…','Не удалось начать калибровку.',async()=>{
+        await request('calibrate', new URLSearchParams());
+        status('Калибровка запущена. Оставьте Чубу неподвижным.', 'ok');
+      }));
       form.addEventListener('submit', event => {
         event.preventDefault();
         save();
       });
       form.addEventListener('input', event => {
+        if (event.target.id.startsWith('preset')) return;
         event.target.removeAttribute('aria-invalid');
         refresh();
       });
+      byId('display').addEventListener('change', () => {
+        const rotation = Number(byId('rotation').value);
+        const choices = extended.find(([, id]) => id === 'rotation')[3]({ display: Number(byId('display').value) });
+        choose(byId('rotation'), choices, choices.some(([id]) => id === rotation) ? rotation : 0);
+        refresh();
+      });
+      byId('emotion-search').addEventListener('input', filterMask);
+      for (const [id, checked] of [['mask-all', true], ['mask-none', false]]) {
+        byId(id).addEventListener('click', () => {
+          for (const check of maskChecks()) check.checked = checked;
+          refresh();
+        });
+      }
       form.addEventListener('click', event => {
         const button = event.target.closest('button[data-preview]');
         if (!button) return;
         const kind = button.dataset.preview;
-        preview(kind, kind === 'emotion' ? byId('emotion-preview').value : button.dataset.id);
+        const id = button.dataset.choice ? byId(button.dataset.choice).value :
+          button.dataset.id ?? (kind === 'emotion' ? byId('emotion-preview').value : undefined);
+        preview(kind, id);
       });
       byId('logo-input').addEventListener('change', event => {
         const file = event.target.files[0];
         event.target.value = '';
         if (!file) return;
         run('Готовим логотип…', 'Не удалось подготовить логотип.', async () => {
-          logoDraft = await packLogo(file);
+          await loadLogo(file);
           reportLogo();
           status('Логотип готов к предпросмотру.', 'ok');
         });
       });
       byId('logo-clear').addEventListener('click', () => {
-        logoDraft = saved.hasLogo ? '' : null;
+        resetLogoDraft(); logoDraft = saved.hasLogo ? '' : null;
         reportLogo();
         refresh();
         status('');
       });
       byId('logo-reset').addEventListener('click', () => {
-        logoDraft = null;
+        resetLogoDraft();
         reportLogo();
         refresh();
         status('');
@@ -801,7 +1167,6 @@
         });
       });
 
-      buildFields();
       load();
     })();
   </script>

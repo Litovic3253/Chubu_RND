@@ -52,6 +52,107 @@ bool parseFlag(const char* s, bool& out) {
   return true;
 }
 
+// The form reader and settings response use the same scalar field contract.
+template<class Draft, class Visitor>
+void scalarFields(Draft& d, Visitor& v) {
+  v.number("speed", d.look.speed, 50, 200);
+  v.number("pause", d.look.pauseS, 0, 60);
+  v.flag("invert", d.look.invert);
+  v.number("lang", d.look.lang, 0, 1);
+  v.number("brightness", d.look.brightness, 1, 10);
+  v.number("color", d.board.color, 0, kThemeCount-1);
+  v.flag("sound", d.sound.on);
+  v.number("volume", d.sound.volume, 1, 10);
+  v.number("out", d.sound.out, 0, SOUND_I2S);
+  v.number("lrck", d.sound.lrck, -1, 21);
+  v.number("bck", d.sound.bck, -1, 21);
+  v.number("din", d.sound.din, -1, 21);
+  v.flag("clips", d.sound.clips);
+  v.flag("splash", d.splash.on);
+  v.number("font", d.splash.font, 0, kSplashFonts-1);
+  v.number("bootEffect", d.splash.effect, 0, kSplashEffects-1);
+  v.number("show", d.splash.show, 0, kSplashShows-1);
+  v.number("appearMs", d.splash.appearMs, 100, 10000);
+  v.number("holdMs", d.splash.holdMs, 0, 10000);
+  v.number("smooth", d.splash.smooth, 1, 10);
+  v.number("logoEffect", d.splash.logoEffect, 0, kSplashEffects-1);
+  v.number("logoAppearMs", d.splash.logoAppearMs, 100, 10000);
+  v.number("logoHoldMs", d.splash.logoHoldMs, 0, 10000);
+  v.number("wordSize", d.splash.wordSize, 0, 100);
+  v.number("display", d.board.display, 0, kDisplayKindCount-1);
+  v.number("rotation", d.board.rotation, 0, 3);
+  v.number("sda", d.board.sda, -1, 21);
+  v.number("scl", d.board.scl, -1, 21);
+  v.number("sck", d.board.sck, -1, 21);
+  v.number("mosi", d.board.mosi, -1, 21);
+  v.number("cs", d.board.cs, -1, 21);
+  v.number("dc", d.board.dc, -1, 21);
+  v.number("rst", d.board.rst, -1, 21);
+  v.number("bl", d.board.bl, -1, 21);
+  v.number("touchPin", d.board.touch, -1, 21);
+  v.number("buzzer", d.board.buzzer, -1, 21);
+  v.number("led", d.board.led, -1, 21);
+  v.flag("touchActiveHigh", d.board.touchActiveHigh);
+  v.flag("ledOn", d.ledOn);
+  v.flag("motionEnabled", d.motion.enabled);
+  v.number("motionSda", d.motion.sda, 0, 21);
+  v.number("motionScl", d.motion.scl, 0, 21);
+}
+
+struct ScalarReader {
+  const char* key;
+  const char* value;
+  bool matched;
+  bool valid;
+
+  template<class T>
+  void number(const char* name, T& dest, int low, int high) {
+    if (strcmp(name, key)) return;
+    matched = true;
+    int parsed;
+    valid = decimal(value, low, high, parsed);
+    if (valid) dest = parsed;
+  }
+
+  template<class T>
+  void flag(const char* name, T& dest) {
+    if (strcmp(name, key)) return;
+    matched = true;
+    bool parsed;
+    valid = parseFlag(value, parsed);
+    if (valid) dest = parsed;
+  }
+};
+
+bool motionCompatible(const WifiDraft& d) {
+  const auto& m = d.motion;
+  auto usable = [](int p) { return (p >= 0 && p <= 8) || p == 10 || p == 20 || p == 21; };
+  if (!usable(m.sda) || !usable(m.scl) || m.sda == m.scl) return false;
+  if (!m.enabled) return true;
+  const auto& b = d.board;
+  bool shared = isOled(b.display);
+  int sda = shared ? b.sda : m.sda, scl = shared ? b.scl : m.scl;
+  const int pins[] = {b.touch,b.buzzer,b.led,b.sck,b.mosi,b.cs,b.dc,b.rst,b.bl};
+  for (unsigned i = 0; i < (shared ? 3u : sizeof pins / sizeof *pins); ++i)
+    if (pins[i] == sda || pins[i] == scl) return false;
+  const int audio[] = {d.sound.lrck,d.sound.bck,d.sound.din};
+  if (d.sound.out == SOUND_I2S)
+    for (int p : audio) if (p == sda || p == scl) return false;
+  return true;
+}
+
+bool decimalMask(const char* value, uint32_t& result) {
+  if (!*value) return false;
+  uint32_t mask = 0;
+  for (; *value; ++value) {
+    unsigned digit = unsigned(*value - '0');
+    if (digit > 9 || mask > (UINT32_MAX - digit) / 10) return false;
+    mask = mask * 10 + digit;
+  }
+  result = mask;
+  return true;
+}
+
 bool paletteValue(char* p, uint32_t* rgb) {
   for (int i = 0; i < kPaletteColours; ++i) {
     char* comma = strchr(p, ',');
@@ -68,12 +169,13 @@ bool paletteValue(char* p, uint32_t* rgb) {
 
 const char* wifiParse(char* form, bool preview, const DeviceConfig& board, int count,
                       bool (*installed)(int), WifiDraft& d, WifiEvent& event, int& id) {
-  enum {Color, Palette, Idle, Intro, Touch, Double, Sound, Volume, Splash, Word, Font,
-        Boot, Show, Logo, Event, Id, Tune};
-  static const char* const names[] = {"color","palette","idle","intro","touch","doubleTouch",
-    "sound","volume","splash","word","font","bootEffect","show","logo","event","id"};
-  static_assert(Tune + kWifiTunes <= 32, "field bit mask");
-  uint32_t seen = 0;
+  enum {Palette, Idle, Intro, Touch, Double, Motion0, Motion1, Motion2, Motion3,
+        EmotionMask, PageMask, Word, Logo, Event, Id, Tune};
+  static const char* const names[] = {"palette","idle","intro","touch","doubleTouch",
+    "motion0","motion1","motion2","motion3","emotionMask","pageMask","word","logo","event","id"};
+  const char* seen[80];
+  unsigned seenCount = 0;
+  d.board = board;
   event = WifiEvent::None;
   id = -1;
   for (char* p = form; p;) {
@@ -83,6 +185,17 @@ const char* wifiParse(char* form, bool preview, const DeviceConfig& board, int c
     if (!value) return "form";
     *value++ = 0;
     if (!decode(value) || !decode(p)) return "encoding";
+    for (unsigned i = 0; i < seenCount; ++i)
+      if (!strcmp(seen[i],p)) return "duplicate field";
+    if (seenCount == sizeof seen / sizeof *seen) return "field";
+    seen[seenCount++] = p;
+    ScalarReader scalar{p, value, false, false};
+    scalarFields(d, scalar);
+    if (scalar.matched) {
+      if (!scalar.valid) return p;
+      p = end;
+      continue;
+    }
     int key = 0;
     while (key < Tune && strcmp(names[key],p)) ++key;
     if (key == Tune) {
@@ -90,11 +203,8 @@ const char* wifiParse(char* form, bool preview, const DeviceConfig& board, int c
       if (strncmp(p,"tune",4) || (p[4]=='0' && p[5]) || !decimal(p+4,0,kWifiTunes-1,slot) || p[4]=='-') return "field";
       key += slot;
     }
-    if (seen & (1u << key)) return "duplicate field";
-    seen |= 1u << key;
     int n = 0;
     switch (key) {
-      case Color: if (!decimal(value,0,kThemeCount-1,n)) return "color"; d.color=n; break;
       case Palette: if (!paletteValue(value,d.palette)) return "palette"; break;
       case Idle: case Intro: case Touch: case Double: {
         int low = key == Idle ? int(IDLE_RANDOM_DASAI) : key == Intro ? int(ACTION_NONE) : int(ACTION_RANDOM_DASAI);
@@ -102,13 +212,21 @@ const char* wifiParse(char* form, bool preview, const DeviceConfig& board, int c
         (key==Idle ? d.look.idle : key==Intro ? d.look.intro : key==Touch ? d.look.touch : d.look.doubleTouch) = n;
         break;
       }
-      case Sound: if (!parseFlag(value,d.sound.on)) return "sound"; break;
-      case Volume: if (!decimal(value,1,10,n)) return "volume"; d.sound.volume=n; break;
-      case Splash: if (!parseFlag(value,d.splash.on)) return "splash"; break;
+      case Motion0: case Motion1: case Motion2: case Motion3:
+        if (!decimal(value,-1,count-1,n) || (n >= 0 && !installed(n))) return names[key];
+        d.motion.emotions[key-Motion0] = n;
+        break;
+      case EmotionMask:
+        if (strlen(value) != 16) return "emotionMask";
+        d.emotionMask = 0;
+        for (const char* q = value; *q; ++q) {
+          int nibble = hexDigit(*q);
+          if (nibble < 0) return "emotionMask";
+          d.emotionMask = (d.emotionMask << 4) | unsigned(nibble);
+        }
+        break;
+      case PageMask: if (!decimalMask(value,d.pageMask)) return "pageMask"; break;
       case Word: if (!splashTextOk(value)) return "word"; strcpy(d.splash.text,value); break;
-      case Font: if (!decimal(value,0,kSplashFonts-1,n)) return "font"; d.splash.font=n; break;
-      case Boot: if (!decimal(value,0,kSplashEffects-1,n)) return "bootEffect"; d.splash.effect=n; break;
-      case Show: if (!decimal(value,0,kSplashShows-1,n)) return "show"; d.splash.show=n; break;
       case Logo:
         if (!*value) { d.haveLogo=false; memset(d.logo,0,sizeof d.logo); break; }
         if (strlen(value)!=2*kLogoBytes) return "logo";
@@ -137,10 +255,15 @@ const char* wifiParse(char* form, bool preview, const DeviceConfig& board, int c
     p = end;
   }
   char line[160];
+  strcpy(line,"#CFG2;"); formatConfig(d.board,line+6,sizeof line-6);
+  if (!parseConfig(line,d.board)) return "hardware";
   strcpy(line,"#LOOK;"); formatLook(d.look,line+6,sizeof line-6);
   if (!parseLook(line,d.look,count)) return "look";
   strcpy(line,"#SOUND;"); formatSound(d.sound,line+7,sizeof line-7);
-  if (!parseSound(line,board,d.sound)) return "sound";
+  if (!parseSound(line,d.board,d.sound)) return "sound";
+  if (d.sound.out == SOUND_I2S && (d.board.led == d.sound.lrck ||
+      d.board.led == d.sound.bck || d.board.led == d.sound.din)) return "led";
+  if (!motionCompatible(d)) return "motion";
   strcpy(line,"#SPLASH;"); formatSplash(d.splash,line+8,sizeof line-8);
   if (!parseSplash(line,d.splash)) return "splash";
   if (preview && event == WifiEvent::None) return "event";
@@ -158,6 +281,22 @@ const char* wifiParse(char* form, bool preview, const DeviceConfig& board, int c
 #include <memory>
 #include <strings.h>
 #include "wifi_page.generated.h"
+
+void wifiAppendScalarFields(String& json, const WifiDraft& d) {
+  struct Writer {
+    String& json;
+    void key(const char* name) {
+      json += ",\""; json += name; json += "\":";
+    }
+    void number(const char* name, int value, int, int) {
+      key(name); json += value;
+    }
+    void flag(const char* name, bool value) {
+      key(name); json += value ? "true" : "false";
+    }
+  } writer{json};
+  scalarFields(d, writer);
+}
 
 namespace {
 constexpr size_t maxBody = 24 * 1024; // All 13 tunes and the logo, even with percent encoding.
@@ -294,8 +433,8 @@ bool wifiSettingsStart() {
   config.send_wait_timeout=2;
   config.max_open_sockets=3;
   if (httpd_start(&server,&config)!=ESP_OK) { server=nullptr; radioOff(); return false; }
-  static WifiRequest kinds[]={WifiRequest::Page,WifiRequest::Settings,WifiRequest::Preview,WifiRequest::Save,WifiRequest::Close};
-  static const char* const paths[]={"/","/api/settings","/api/preview","/api/save","/api/close"};
+  static WifiRequest kinds[]={WifiRequest::Page,WifiRequest::Settings,WifiRequest::Preview,WifiRequest::Save,WifiRequest::Close,WifiRequest::Calibrate};
+  static const char* const paths[]={"/","/api/settings","/api/preview","/api/save","/api/close","/api/calibrate"};
   for (unsigned i=0;i<sizeof kinds/sizeof kinds[0];++i) {
     httpd_uri_t uri{};
     uri.uri=paths[i]; uri.method=i<2 ? HTTP_GET : HTTP_POST;

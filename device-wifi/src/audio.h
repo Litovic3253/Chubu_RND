@@ -17,3 +17,5 @@ void audioStop();
 bool audioPlayClip(const DasaiSound& clip);
 // Вызывать на каждом проходе цикла.
 void audioUpdate(uint32_t nowMs);
+// Currently driven output frequency for USB diagnostics (zero during a rest).
+uint16_t audioFrequency();

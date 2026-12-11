@@ -97,6 +97,15 @@ bool imuPinsCompatible(const DeviceConfig& board, const SoundConfig& sound) {
   return compatible(config, board, sound);
 }
 
+const char* imuStatus() {
+  return !config.enabled ? "off" : !address ? "missing" : detector.ready() ? "ready" : "calibrating";
+}
+bool imuCalibrate() {
+  if (!address) return false;
+  detector = MotionDetector{};
+  lastEvent = MotionNone;
+  return true;
+}
 bool imuCommand(const char* line, Preferences& prefs, const DeviceConfig& board, const SoundConfig& sound) {
   if (!strcmp(line, "#IMU?")) {
     Serial.printf("IMU;%d;%d;%d;%d;%d;%d;%d\n", config.enabled, config.sda, config.scl,
@@ -113,11 +122,10 @@ bool imuCommand(const char* line, Preferences& prefs, const DeviceConfig& board,
       Serial.println("IMU OK");
     }
   } else if (!strcmp(line, "#IMUSTATE?")) {
-    const char* state = !config.enabled ? "off" : !address ? "missing" : detector.ready() ? "ready" : "calibrating";
+    const char* state = imuStatus();
     Serial.printf("IMUSTATE;%s;%d;%d\n", state, address, (int)lastEvent);
   } else if (!strcmp(line, "#IMUCAL")) {
-    if (!address) Serial.println("IMU ERR");
-    else { detector = MotionDetector{}; lastEvent = MotionNone; Serial.println("IMU OK"); }
+    Serial.println(imuCalibrate() ? "IMU OK" : "IMU ERR");
   } else return false;
   return true;
 }
