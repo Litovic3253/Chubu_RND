@@ -22,7 +22,7 @@
       --bad: #b91c1c;
       font: 100%/1.5 "JetBrains Mono", ui-monospace, Consolas, monospace;
       scroll-padding-bottom: 10rem;
-      scroll-padding-top: 1rem;
+      scroll-padding-top: calc(4.4rem + env(safe-area-inset-top));
     }
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -45,6 +45,16 @@
     h1 { font-size: clamp(1.65rem, 6vw, 2.6rem); line-height: 1.12; letter-spacing: -.035em; }
     h2 { font-size: 1.2rem; line-height: 1.25; }
     .sections { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .85rem; }
+    :root[data-theme="dark"] {
+      color-scheme: dark; --bg:#1e1e1e; --card:#282624; --control:#35312e;
+      --text:#faf3e9; --muted:#c9b9a7; --line:#544b42; --input-line:#857668;
+      --accent:#ffc352; --accent-text:#241d16; --good:#82d8a8; --bad:#ff9c96;
+    }
+    .sections { position:sticky; top:0; z-index:3; flex-wrap:nowrap; overflow-x:auto;
+      background:var(--bg); padding:calc(.35rem + env(safe-area-inset-top)) 0 .35rem;
+      border-bottom:1px solid var(--line); scrollbar-width:thin; }
+    .sections a { flex:none; }
+    #site-theme { width:auto; }
     .sections a {
       display: inline-flex; align-items: center; min-height: 2.75rem;
       padding-inline: .65rem; border: 1px solid var(--line); border-radius: .625rem;
@@ -253,6 +263,9 @@
       <h1>Чубу</h1>
       <p class="subtitle" id="device-summary">Подключение по Wi-Fi</p>
     </div>
+    <label class="field" for="site-theme">Тема сайта
+      <select id="site-theme"><option value="dark">Тёмная Чубу</option><option value="light">Светлая</option><option value="system">Системная</option></select>
+    </label>
     <div class="face" id="face" aria-hidden="true"></div>
   </header>
   <main class="wrap">
@@ -282,10 +295,8 @@
 
           <section class="card" aria-labelledby="emotion-title">
             <h2 id="emotion-title">Эмоции</h2>
-            <div class="stack" id="look"></div>
-            <div class="stack" id="look-extra"></div>
-            <details id="mask-area" class="preview-area" hidden>
-              <summary>Список эмоций</summary>
+            <section id="mask-area" class="preview-area" hidden>
+              <h3>Каталог эмоций</h3>
               <div class="stack">
                 <p class="hint">Отмеченные эмоции участвуют в случайном и последовательном показе.</p>
                 <label class="field" for="emotion-search">Поиск по каталогу
@@ -298,7 +309,9 @@
                 <output id="mask-count" aria-live="polite"></output>
                 <div class="emotion-grid" id="mask-list"></div>
               </div>
-            </details>
+            </section>
+            <div class="stack" id="look"></div>
+            <div class="stack" id="look-extra"></div>
             <div class="stack preview-area" id="emotion-area">
               <div class="split">
                 <label class="field" for="emotion-preview">
@@ -659,12 +672,12 @@
 
       function buildMask(state) {
         const list = byId('mask-list');
-        byId('mask-area').hidden = state.emotionMask === undefined || !state.installed.length;
+        byId('mask-area').hidden = state.emotionMask === undefined;
         list.replaceChildren();
         if (state.emotionMask === undefined) return;
         const mask = BigInt('0x' + state.emotionMask);
-        for (const [id, name] of emotionChoices(state)) {
-          if (id >= 64) continue;
+        for (const [id, title] of emotions.entries()) {
+          const name = (id+1) + '. ' + title;
           const tile = element('div', { class: 'emotion-tile' });
           const label = element('label', { class: 'switch' });
           const check = element('input', { type: 'checkbox', 'data-emotion': id });
@@ -672,7 +685,9 @@
           label.append(check, name);
           const img = element('img', { class: 'bitmap', width: 128, height: 64, loading: 'lazy', alt: '' });
           setThumb(img, id);
-          tile.append(img, label, previewButton('emotion', 'Показать', {
+          tile.append(img, label);
+          if (!state.installed.includes(id)) tile.append(element('small', {class:'hint'}, 'Для показа загрузите анимацию через USB.'));
+          else tile.append(previewButton('emotion', 'Показать', {
             'data-id': id, 'aria-label': 'Показать на плате: ' + name,
           }));
           list.append(tile);
@@ -1098,6 +1113,16 @@
         } finally { URL.revokeObjectURL(url); }
       }
 
+      const themePicker = byId('site-theme');
+      const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+      try { themePicker.value = localStorage.getItem('chubu.siteTheme') || 'dark'; } catch { themePicker.value='dark'; }
+      function paintTheme() {
+        const dark=themePicker.value==='dark' || themePicker.value==='system' && systemTheme.matches;
+        document.documentElement.dataset.theme=dark?'dark':'light';
+        document.querySelector('meta[name="theme-color"]').content=dark?'#1e1e1e':'#fafafa';
+      }
+      themePicker.addEventListener('change',()=>{paintTheme();try{localStorage.setItem('chubu.siteTheme',themePicker.value)}catch{}});
+      systemTheme.addEventListener('change',paintTheme); paintTheme();
       buildFields();
       byId('imu-cal').addEventListener('click',()=>run('Калибруем датчик…','Не удалось начать калибровку.',async()=>{
         await request('calibrate', new URLSearchParams());
