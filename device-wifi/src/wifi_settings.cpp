@@ -416,7 +416,7 @@ bool wifiSettingsStart() {
   if (!answered) return false;
   WiFi.persistent(false);
   if (!WiFi.mode(WIFI_AP)) { radioOff(); return false; }
-  snprintf(apName,sizeof apName,"Chubu-%06lX",static_cast<unsigned long>((ESP.getEfuseMac()>>24)&0xffffff));
+  snprintf(apName,sizeof apName,"Kawaichi-%06lX",static_cast<unsigned long>((ESP.getEfuseMac()>>24)&0xffffff));
   static const char alphabet[]="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   static_assert(sizeof alphabet==33,"32 password symbols");
   Preferences storage;

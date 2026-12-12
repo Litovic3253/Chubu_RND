@@ -1,6 +1,6 @@
 /**
  * Две прошивки в одной программе. SimHub — приборные панели по данным игры, без игры — глазки.
- * Dasai — только глазки и анимации Dasai. У каждой свои разделы, распайка и выбор анимаций.
+ * Kawaichi — только глазки и анимации Kawaichi. У каждой свои разделы, распайка и выбор анимаций.
  */
 export type Mode = 'simhub' | 'dasai'
 
@@ -8,7 +8,7 @@ const MODE_KEY = 'pauluk-chubu-mode'
 
 export const MODES: { id: Mode; title: string }[] = [
   { id: 'simhub', title: 'SimHub' },
-  { id: 'dasai', title: 'Dasai' },
+  { id: 'dasai', title: 'Kawaichi' },
 ]
 
 export function parseMode(text: string | null): Mode {

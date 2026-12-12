@@ -72,8 +72,8 @@ static const char* const kEmotion[64][2] = {
     {"Flood of tears", "Слёзы ручьём"},
     {"Smirk", "Презрительная усмешка"},
     {"Dizzy", "Головокружение"},
-    {"Dasai", "Dasai"},
-    {"Dasai 2", "Dasai 2"},
+    {"Kawaichi", "Kawaichi"},
+    {"Kana", "Кана"},
     {"Normal eyes", "Обычные глазки"},
     {"Traffic light", "Светофор"},
     {"High beam", "Дальний свет"},
@@ -145,3 +145,4 @@ const uint8_t* textFont() { return lang == LANG_RU ? u8g2_font_6x12_t_cyrillic :
 const uint8_t* smallTextFont() { return lang == LANG_RU ? u8g2_font_5x7_t_cyrillic : u8g2_font_5x7_tr; }
 const uint8_t* toastFont() { return lang == LANG_RU ? u8g2_font_10x20_t_cyrillic : u8g2_font_logisoso16_tr; }
 const uint8_t* titleFont() { return lang == LANG_RU ? u8g2_font_9x15_t_cyrillic : u8g2_font_7x14B_tr; }
+

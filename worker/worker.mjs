@@ -36,7 +36,7 @@ export async function handleRequest(request, env, send = fetch) {
     if (image) {
       const payload = new FormData()
       payload.set('document', image, image.name || 'logo')
-      payload.set('caption', 'Логотип к заказу Чубу. Подробности в ответах к файлу.')
+      payload.set('caption', 'Логотип к заказу Kawaichi. Подробности в ответах к файлу.')
       replyId = await api('sendDocument', payload)
       delivered = true
     }

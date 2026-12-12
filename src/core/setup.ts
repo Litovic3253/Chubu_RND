@@ -9,7 +9,7 @@ import { type BoardConfig, DISPLAYS, NO_PIN, USABLE_PINS } from './board'
 // --- Анимации и язык: "#LOOK;speed;pause;invert;idle;intro;touch;double;lang" ---
 
 /** Глазки в покое: номер эмоции — показывают её время от времени, или: */
-/** Остались с версии, где кроме Dasai были свои эмоции; плата понимает их как «случайные». */
+/** Остались с версии, где кроме Kawaichi были свои эмоции; плата понимает их как «случайные». */
 export const IDLE_RANDOM_DASAI = -3
 export const IDLE_RANDOM = -2 // случайные эмоции
 export const IDLE_CALM = -1 // только моргают
@@ -57,7 +57,7 @@ export function parseLook(reply: string): LookSettings {
   // Прошивки до настройки яркости отвечают восемью полями — яркость у них полная.
   const n = replyNumbers(reply, 'LOOK', 9) ?? replyNumbers(reply, 'LOOK', 8)
   if (!n) throw new Error(`Плата ответила не настройками анимаций: ${JSON.stringify(reply.slice(0, 60))}`)
-  // «Случайные Dasai» прежней версии — теперь просто «случайные»: других эмоций нет.
+  // «Случайные Kawaichi» прежней версии — теперь просто «случайные»: других эмоций нет.
   const random = (v: number, old: number) => (v === old ? IDLE_RANDOM : v)
   return {
     speed: n[0], pause: n[1], invert: n[2] === 1, idle: random(n[3], IDLE_RANDOM_DASAI), intro: n[4],
@@ -91,7 +91,7 @@ export interface SoundSettings {
   lrck: number
   bck: number
   din: number
-  clips: boolean // звуки анимаций Dasai: WAV — только на усилитель I2S, мелодии — и на пищалку
+  clips: boolean // звуки анимаций Kawaichi: WAV — только на усилитель I2S, мелодии — и на пищалку
   on: boolean // звук включён (то же — в меню на устройстве)
 }
 
@@ -144,7 +144,7 @@ export function soundProblems(s: SoundSettings, b: BoardConfig): string[] {
 
 /**
  * События со звуком — номера как в прошивке (enum Tune в src/main.cpp). simhub — только у прошивки
- * SimHub OLED (у Dasai нет игры и приборки). Прошивка до новых событий знает только первые пять.
+ * SimHub OLED (у Kawaichi нет игры и приборки). Прошивка до новых событий знает только первые пять.
  */
 export const TUNE_SLOTS: { id: number; title: string; hint: string; simhub?: boolean }[] = [
   { id: 0, title: 'При включении', hint: 'Играет, когда плата включается, и пока на заставке появляется слово.' },

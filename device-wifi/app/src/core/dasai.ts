@@ -1,7 +1,7 @@
 import type { Mode } from './mode'
 
 /**
- * Анимации Dasai из прошивки The Mochi (автор — Huy Không): названия и превью (public/dasai, делает
+ * Анимации Kawaichi из прошивки The Mochi (автор — Huy Không): названия и превью (public/dasai, делает
  * tools/make_app_assets.py из симулятора). Порядок совпадает с каталогом firmware/dasai.bin, который
  * делает tools/dasai/make_dasai.py из дампа The Mochi; анимации с чужими персонажами и логотипами не взяты.
  *
@@ -21,8 +21,8 @@ export const DASAI: DasaiInfo[] = [
   { title: 'Слёзы ручьём', name: 'cry2' },
   { title: 'Презрительная усмешка', name: 'cuoi_khinh_bi' },
   { title: 'Головокружение', name: 'chong_mat' },
-  { title: 'Dasai', name: 'dasai' },
-  { title: 'Dasai 2', name: 'dasai2' },
+  { title: 'Kawaichi', name: 'dasai' },
+  { title: 'Кана', name: 'dasai2' },
   { title: 'Обычные глазки', name: 'mac_dinh' },
   { title: 'Светофор', name: 'den_giao_thong' },
   { title: 'Дальний свет', name: 'den_pha' },
@@ -80,15 +80,15 @@ export const DASAI: DasaiInfo[] = [
   { title: 'Скорость 3', name: 'speed3' },
 ]
 
-/** Номер эмоции первой анимации Dasai (#EMO, настройки, ответ #DASAI?). */
+/** Номер эмоции первой анимации Kawaichi (#EMO, настройки, ответ #DASAI?). */
 export const DASAI_FIRST = 0
 
-/** Файл превью анимации Dasai i (относительно страницы). */
+/** Файл превью анимации Kawaichi i (относительно страницы). */
 export function dasaiImage(i: number): string {
   return `./dasai/${String(i).padStart(2, '0')}-${DASAI[i].name}.gif`
 }
 
-/** Эмоция по номеру из прошивки (все они — анимации Dasai). */
+/** Эмоция по номеру из прошивки (все они — анимации Kawaichi). */
 export interface AnyEmotion {
   title: string
   image: string // путь к превью относительно страницы

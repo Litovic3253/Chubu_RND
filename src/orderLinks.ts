@@ -21,7 +21,7 @@ export function createOrderLinks(message: string, pageUrl: string): { links: str
   const direct = telegram(message)
   if (direct.length <= maxUrl && [...message].length <= 4096) return { links: [direct], mode: 'direct' }
   const orderUrl = `${pageUrl.split('#')[0].split('?')[0]}#order=${encodeOrder(message)}`
-  const pageLink = telegram(`Здравствуйте! Хочу заказать Чубу.\nПолный заказ: ${orderUrl}`)
+  const pageLink = telegram(`Здравствуйте! Хочу заказать Kawaichi.\nПолный заказ: ${orderUrl}`)
   if (pageLink.length <= maxUrl) return { links: [pageLink], mode: 'page' }
 
   // Split unusually large orders without dropping data; each link is within Telegram's URL limit.
@@ -32,5 +32,5 @@ export function createOrderLinks(message: string, pageUrl: string): { links: str
     part += char
   }
   if (part) parts.push(part)
-  return { links: parts.map((text, i) => telegram(`Заказ Чубу — часть ${i + 1} из ${parts.length}\n${text}`)), mode: 'parts' }
+  return { links: parts.map((text, i) => telegram(`Заказ Kawaichi — часть ${i + 1} из ${parts.length}\n${text}`)), mode: 'parts' }
 }
