@@ -7,6 +7,7 @@
 // с начала эмоции, поэтому симулятор рисует их точно как плата.
 
 extern const uint8_t kEmotionCount;  // все места Dasai, записанные на плату или нет
+inline bool retiredEmotion(int id) { return id == 7 || id == 8; }
 bool emotionAvailable(int emotion);
 // Длительность эмоции в миллисекундах; для несуществующей — 0.
 uint16_t emotionLength(int emotion);

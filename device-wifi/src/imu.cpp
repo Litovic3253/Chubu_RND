@@ -79,7 +79,7 @@ bool parse(const char* p, ImuConfig& next) {
   if ((v[0] != 0 && v[0] != 1) || !usable(v[1]) || !usable(v[2]) || v[1] == v[2]) return false;
   next.enabled = v[0]; next.sda = v[1]; next.scl = v[2];
   for (int i = 0; i < 4; ++i) {
-    if (v[i+3] < -1 || v[i+3] >= kEmotionCount) return false;
+    if (v[i+3] < -1 || v[i+3] >= kEmotionCount || retiredEmotion(v[i+3])) return false;
     next.emotions[i] = v[i+3];
   }
   return true;
@@ -90,6 +90,7 @@ void imuBegin(Preferences& prefs, const DeviceConfig& board, const SoundConfig& 
   ImuConfig saved;
   if (prefs.getBytesLength("imu1") == sizeof saved &&
       prefs.getBytes("imu1", &saved, sizeof saved) == sizeof saved) config = saved;
+  for (auto& id : config.emotions) if (retiredEmotion(id)) id = -1;
   restart(board, sound);
 }
 

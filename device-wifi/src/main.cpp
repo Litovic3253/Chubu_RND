@@ -236,6 +236,10 @@ static void loadSettings() {
     snprintf(line, sizeof line, "#LOOK;");
     formatLook(l, line + 6, sizeof line - 6);
     parseLook(line, look, kEmotionCount);
+    if (retiredEmotion(look.idle)) look.idle = IDLE_CALM;
+    if (retiredEmotion(look.intro)) look.intro = ACTION_NONE;
+    if (retiredEmotion(look.touch)) look.touch = ACTION_NONE;
+    if (retiredEmotion(look.doubleTouch)) look.doubleTouch = ACTION_NONE;
   }
   SoundConfig s = defaultSound();
   size_t stored = prefs.isKey("sound") ? prefs.getBytesLength("sound") : 0;
@@ -370,10 +374,13 @@ static bool handleSettingsCommand(const char* line, uint32_t now) {
     formatLook(look, buf, sizeof buf);
     Serial.printf("LOOK;%s\n", buf);
   } else if (strncmp(line, "#LOOK;", 6) == 0) {
-    if (!parseLook(line, look, kEmotionCount)) {
+    LookConfig next = look;
+    if (!parseLook(line, next, kEmotionCount) || retiredEmotion(next.idle) || retiredEmotion(next.intro) ||
+        retiredEmotion(next.touch) || retiredEmotion(next.doubleTouch)) {
       Serial.println("LOOK ERR");
       return true;
     }
+    look = next;
     prefs.putBytes("look", &look, sizeof look);
     textLanguage(look.lang);
     face.configure(look, now);
@@ -575,7 +582,12 @@ static bool handleCommand(const char* line, uint32_t now) {
   if (strcmp(line, "#DASAI?") == 0) {
     const DasaiPack& p = dasaiPack();
     Serial.printf("DASAI;%u;0;", kDasaiSlots);  // 0 — номер эмоции первой анимации
-    for (int i = 0; i < p.count(); i++) Serial.printf(i ? ",%d" : "%d", p.idAt(i));
+    bool first = true;
+    for (int i = 0; i < p.count(); i++) {
+      if (retiredEmotion(p.idAt(i))) continue;
+      Serial.printf(first ? "%d" : ",%d", p.idAt(i));
+      first = false;
+    }
     Serial.println();
     return true;
   }

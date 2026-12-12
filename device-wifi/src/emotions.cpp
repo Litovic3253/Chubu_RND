@@ -4,7 +4,7 @@
 
 const uint8_t kEmotionCount = kDasaiSlots;
 
-bool emotionAvailable(int emotion) { return dasaiAvailable(emotion); }
+bool emotionAvailable(int emotion) { return !retiredEmotion(emotion) && dasaiAvailable(emotion); }
 
 uint16_t emotionLength(int emotion) { return static_cast<uint16_t>(dasaiLength(emotion)); }
 

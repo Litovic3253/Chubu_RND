@@ -625,7 +625,7 @@
       }
 
       function emotionChoices(state) {
-        return [...new Set(state.installed)].sort((a, b) => a - b).map(id =>
+        return [...new Set(state.installed)].filter(id=>emotions[id]).sort((a, b) => a - b).map(id =>
           [id, `${id + 1}. ${emotions[id] ?? 'Эмоция'}`]);
       }
 
@@ -785,6 +785,7 @@
         if (state.emotionMask === undefined) return;
         const mask = BigInt('0x' + state.emotionMask);
         for (const [id, title] of emotions.entries()) {
+          if (!title) continue;
           const name = (id+1) + '. ' + title;
           const tile = element('div', { class: 'emotion-tile' });
           const label = element('label', { class: 'switch' });

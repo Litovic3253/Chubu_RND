@@ -17,7 +17,7 @@ interface Props {
   pins: SoundPins; setPins: (value: SoundPins) => void
   preview: Preview; showAction: (key: 'touch' | 'double') => void; showSplash: () => void; summary: string[][]
 }
-const gif = (id: number) => `./assets/dasai/${String(id).padStart(2, '0')}-${emotions[id].name}.gif`
+const gif = (id: number) => `./assets/dasai/${String(id).padStart(2, '0')}-${emotions.find(e=>e.index===id)!.name}.gif`
 const actionOptions = ['Случайная эмоция', 'Следующая эмоция', 'Ничего', ...emotions.map(e => e.title)]
 function ActionPicker({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (value: string) => void }) {
   const emotion = emotions.find(item => item.title === value)

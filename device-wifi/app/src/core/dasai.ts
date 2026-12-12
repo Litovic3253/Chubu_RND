@@ -21,8 +21,9 @@ export const DASAI: DasaiInfo[] = [
   { title: 'Слёзы ручьём', name: 'cry2' },
   { title: 'Презрительная усмешка', name: 'cuoi_khinh_bi' },
   { title: 'Головокружение', name: 'chong_mat' },
-  { title: 'Kawaichi', name: 'dasai' },
-  { title: 'Кана', name: 'dasai2' },
+  // Reserved firmware slots. Never shift IDs used in saved actions and masks.
+  { title: '', name: '-' },
+  { title: '', name: '-' },
   { title: 'Обычные глазки', name: 'mac_dinh' },
   { title: 'Светофор', name: 'den_giao_thong' },
   { title: 'Дальний свет', name: 'den_pha' },
@@ -85,6 +86,7 @@ export const DASAI_FIRST = 0
 
 /** Файл превью анимации Kawaichi i (относительно страницы). */
 export function dasaiImage(i: number): string {
+  if (!DASAI[i]?.title) return ''
   return `./dasai/${String(i).padStart(2, '0')}-${DASAI[i].name}.gif`
 }
 
@@ -97,6 +99,7 @@ export interface AnyEmotion {
 export const ALL_EMOTIONS: AnyEmotion[] = DASAI.map((d, i) => ({ title: d.title, image: dasaiImage(i) }))
 
 export function matchesEmotion(index: number, query: string): boolean {
+  if (!DASAI[index]?.title) return false
   const normalize = (text: string) => text.trim().toLowerCase().replace(/ё/g, 'е')
   const term = normalize(query)
   return /^\d+$/.test(term) ? index + 1 === Number(term) : normalize(DASAI[index].title).includes(term)
@@ -107,11 +110,11 @@ export function matchesEmotion(index: number, query: string): boolean {
 /** «Обычные глазки» — идут в покое между эмоциями (kIdleEmotion в прошивке), на плату пишутся всегда. */
 export const IDLE_DASAI = 9
 const SELECTION_KEYS: Record<Mode, string> = { simhub: 'pauluk-chubu-simhub-emotions', dasai: 'pauluk-chubu-dasai' }
-export const ALL_DASAI_IDS = DASAI.map((_, i) => i)
+export const ALL_DASAI_IDS = DASAI.flatMap((clip, i) => clip.title ? [i] : [])
 
 /** Выбор всегда с «Обычными глазками», без повторов, по порядку. */
 export function withIdle(ids: number[]): number[] {
-  return [...new Set([...ids, IDLE_DASAI])].sort((a, b) => a - b)
+  return [...new Set([...ids.filter(id => ALL_DASAI_IDS.includes(id)), IDLE_DASAI])].sort((a, b) => a - b)
 }
 
 /** Повреждённый или чужой выбор — все анимации. */

@@ -31,7 +31,7 @@ def desktop_rows(file, name, pattern):
 presets = desktop_rows(
     "setup.ts", "PRESETS", r"\{ title: '([^']+)', text: '([^']+)', slots: (\[[\d, ]+\]) \},"
 )
-emotions = desktop_rows("dasai.ts", "DASAI", r"\{ title: '([^']+)', name: '[^']+' \},")
+emotions = desktop_rows("dasai.ts", "DASAI", r"\{ title: '([^']*)', name: '[^']+' \},")
 panels = desktop_rows(
     "panels.ts", "PANELS", r"\{ title: '([^']+)', hint: '[^']+', image: '[^']+'(?:, source: '[^']+')? \},"
 )
