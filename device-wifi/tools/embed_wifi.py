@@ -53,6 +53,13 @@ marker = "<!--WIFI_CATALOG-->"
 if page.count(marker) != 1:
     raise ValueError("Expected one Wi-Fi catalog marker")
 page = page.replace(marker, "<script>const wifiCatalog=" + data + "</script>")
+# Keep the offline UI in the existing application partition. Preserve JS line
+# boundaries and HTML inline spaces, only compact the stylesheet and indentation.
+page = re.sub(r"(?m)^[ \t]+", "", page)
+def compact_css(match):
+    css = re.sub(r"\s*([{};:,])\s*", r"\1", match[1])
+    return "<style>" + css.replace(";}", "}") + "</style>"
+page = re.sub(r"<style>(.*?)</style>", compact_css, page, flags=re.S)
 compressed = gzip.compress(page.encode("utf-8"), compresslevel=9, mtime=0)
 header = Path(env.subst("$BUILD_DIR")) / "generated" / "wifi_page.generated.h"
 header.parent.mkdir(parents=True, exist_ok=True)
