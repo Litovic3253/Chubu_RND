@@ -107,6 +107,7 @@ int wifiDeviceRequest(WifiRequest req,char* form,String& json) {
       (unsigned long)d.pageMask,kDasai ? 0 : kPageCount,d.haveLogo?"true":"false");
     json=fields; json+=quoted(d.splash.text);
     wifiAppendScalarFields(json,d);
+    json+=",\"ssid\":"; json+=quoted(wifiSettingsSsid());
     json+=",\"motionStatus\":"; json+=quoted(imuStatus());
     json+=",\"installed\":[";
     bool first=true;

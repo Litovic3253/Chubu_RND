@@ -388,7 +388,8 @@ const char* wifiSettingsIp() { return apIp; }
 const char* wifiSettingsPassword() { return apKey; }
 
 // USB provisioning. Hex keeps protocol delimiters out of the serial line.
-bool wifiStorePassword(const char* hex) {
+bool wifiStorePassword(const char* hex, const char* name) {
+  if (name && (!*name || strlen(name)>20 || strspn(name,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")!=strlen(name))) return false;
   size_t n=strlen(hex);
   if(n<16 || n>40 || n%2) return false;
   char value[21]={};
@@ -401,7 +402,12 @@ bool wifiStorePassword(const char* hex) {
   }
   Preferences storage;
   if(!storage.begin("chubu-wifi",false)) return false;
-  return storage.putString("key",value)==n/2 && storage.getString("key")==value;
+  if (storage.putString("key",value)!=n/2 || storage.getString("key")!=value) return false;
+  if (name && storage.putString("ssid",name)!=strlen(name)) {
+    storage.putString("key",apKey);
+    return false;
+  }
+  return true;
 }
 
 bool wifiSettingsStart() {
@@ -415,6 +421,7 @@ bool wifiSettingsStart() {
   static_assert(sizeof alphabet==33,"32 password symbols");
   Preferences storage;
   if (!storage.begin("chubu-wifi",false)) { radioOff(); return false; }
+  if(storage.isKey("ssid")) storage.getString("ssid",apName,sizeof apName);
   String stored=storage.getString("key","");
   if (stored.length()>=8 && stored.length()<sizeof apKey) stored.toCharArray(apKey,sizeof apKey);
   else {

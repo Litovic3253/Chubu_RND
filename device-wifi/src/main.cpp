@@ -335,6 +335,21 @@ static void sendScreenshot() {
 static uint32_t wifiInfoUntil;
 
 static bool handleSettingsCommand(const char* line, uint32_t now) {
+  if (!strcmp(line,"#NET?")) {
+    if (wifiSettingsActive()) Serial.printf("NET;%s;%s;%s\n",wifiSettingsSsid(),wifiSettingsPassword(),wifiSettingsIp());
+    else Serial.println("NET OFF");
+    return true;
+  }
+  if (!strncmp(line,"#NET;",5)) {
+    char name[21]={};
+    const char* sep=strchr(line+5,';');
+    if(sep && sep-(line+5)<=20) memcpy(name,line+5,sep-(line+5));
+    if (sep && wifiSettingsActive() && wifiStorePassword(sep+1,name)) {
+      Serial.println("NET OK");
+      restartAt=now+350;
+    } else Serial.println("NET ERR");
+    return true;
+  }
   if (!strncmp(line,"#WIFIKEY;",9)) {
     Serial.println(wifiStorePassword(line+9)?"WIFIKEY OK":"WIFIKEY ERR");
     return true;

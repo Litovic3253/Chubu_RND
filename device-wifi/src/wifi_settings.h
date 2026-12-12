@@ -48,7 +48,7 @@ const char* wifiParse(char* form, bool preview, const DeviceConfig& board, int e
 void wifiAppendScalarFields(String& json, const WifiDraft& draft);
 enum class WifiRequest { Page, Settings, Preview, Save, Close, Calibrate };
 bool wifiSettingsStart();
-bool wifiStorePassword(const char* hex);
+bool wifiStorePassword(const char* hex, const char* name = nullptr);
 bool wifiSettingsActive();
 void wifiSettingsPoll();
 void wifiSettingsClose();
