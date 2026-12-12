@@ -11,6 +11,12 @@ ui = project / "wifi-ui"
 page = (ui / "index.html").read_text(encoding="utf-8-sig")
 
 
+face_path = json.loads((ui / "mark.json").read_text(encoding="ascii"))
+if not re.fullmatch(r"[MHVZ0-9 ]+", face_path):
+    raise ValueError("Invalid logo path")
+page = page.replace("__FACE_PATH__", face_path)
+
+
 def desktop_rows(file, name, pattern):
     source = (project / "app" / "src" / "core" / file).read_text(encoding="utf-8-sig")
     block = re.search(rf"^export const {name}\b.*?= \[\n(.*?)^\]", source, re.M | re.S)
